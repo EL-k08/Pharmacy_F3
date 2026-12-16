@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-mono: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+  --bg-cream: #FCF9F5;
+  --bg-cream-card: #FFFFFF;
+  --wine-primary: #590d22;
+  --wine-dark: #38040e;
+  --purple-accent: #7209b7;
+  --purple-light: #9d4edd;
+  --pink-neon: #f72585;
+  --pink-glow: #ff4d87;
+  --lilac-soft: #e0b1cb;
+  --lilac-bg: #f7eef7;
+  --gold-accent: #e0a96d;
+  --gold-light: #fbeee0;
+  --text-dark: #2b091f;
+  --text-muted: #6e5564;
+  --shadow-soft: 0 10px 30px rgba(114, 9, 183, 0.08);
+  --shadow-neon: 0 10px 25px rgba(247, 37, 133, 0.25);
+  font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (min-width: 1024px) {
+  .sticky-right-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+  }
+}
+
+@keyframes pulseGlow {
+  0% {
+    box-shadow: 0 0 10px rgba(247, 37, 133, 0.3);
+  }
+  100% {
+    box-shadow: 0 0 25px rgba(247, 37, 133, 0.7);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(0.5deg);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2.5s infinite alternate;
+}
+
+.animate-float {
+  animation: floatSlow 4s ease-in-out infinite;
+}
+
+@keyframes validationShakeFlash {
+  0% {
+    transform: translateX(0);
+    background-color: rgba(244, 63, 94, 0.24);
+    border-color: #f43f5e;
+    box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.28);
+  }
+  15% {
+    transform: translateX(-7px);
+  }
+  30% {
+    transform: translateX(7px);
+  }
+  45% {
+    transform: translateX(-5px);
+  }
+  60% {
+    transform: translateX(5px);
+    background-color: rgba(251, 113, 133, 0.16);
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+  90% {
+    transform: translateX(2px);
+  }
+  100% {
+    transform: translateX(0);
+    box-shadow: 0 4px 14px rgba(225, 29, 72, 0.1);
+  }
+}
+
+.animate-validation-shake {
+  animation: validationShakeFlash 0.58s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Custom scrollbar for sleek medical feel */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f7eef7;
+}
+::-webkit-scrollbar-thumb {
+  background: #e0b1cb;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #7209b7;
+}
