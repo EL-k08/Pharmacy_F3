@@ -5,7 +5,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/Pharmacy_F3/',
+    //base: '/Pharmacy_F3/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
