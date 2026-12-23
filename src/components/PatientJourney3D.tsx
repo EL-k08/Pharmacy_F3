@@ -12,6 +12,16 @@ import {
   CheckCircle2, 
   Clock
 } from 'lucide-react';
+import { MiniCharacter, MiniCharacterType } from './MiniCharacter';
+
+const STEP_CHARACTERS: Record<number, MiniCharacterType> = {
+  1: 'pharmacist',
+  2: 'patient',
+  3: 'pill',
+  4: 'capsule',
+  5: 'heart',
+  6: 'courier',
+};
 
 export const JOURNEY_STEPS = [
   {
@@ -24,7 +34,7 @@ export const JOURNEY_STEPS = [
     desc: 'بیمار پس از ویزیت توسط پزشک معالج در مطب یا درمانگاه‌های تفت، پیامک حاوی کد رهگیری الکترونیک (بیمه سلامت یا تأمین اجتماعی) را دریافت می‌کند یا عکس نسخه کاغذی را مهیا می‌سازد.',
     perk: 'عدم نیاز به برگه کاغذی نسخه',
     kpi: '۱۰۰٪ دیجیتال و مستند',
-    heroImage: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=600&q=80',
+    heroImage: '/assets/aistudio/______24ae3ccd.jpg',
     characterLabel: 'دکتر داروساز و متخصص داخلی',
     accentTag: 'مطب دکتر در تفت',
   },
@@ -38,7 +48,7 @@ export const JOURNEY_STEPS = [
     desc: 'بیمار بدون خروج از منزل یا بلافاصله پس از ترک مطب، وارد سامانه داروتفت شده و داروخانه معتمد محلی (دکتر محمودی، دکتر حسینی بیوکی، دکتر دوانی یا دکتر دهقانی) را متناسب با موقعیت مکانی خود برمی‌گزیند.',
     perk: 'پوشش تمام مناطق تفت و حومه',
     kpi: 'دسترسی فوری بدون نصب اپ',
-    heroImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
+    heroImage: '/assets/aistudio/_______________jpg_6fd56172.jpg',
     characterLabel: 'ثبت دیجیتال نسخه با گوشی',
     accentTag: 'خیابان ساحلی و بلوار بهشتی',
   },
@@ -52,7 +62,7 @@ export const JOURNEY_STEPS = [
     desc: 'سامانه داروتفت با انبار مکانیزه داروخانه منتخب ارتباط هوشمند برقرار کرده و تمامی اقلام نسخه را از نظر دوز، تداخلات دارویی و موجودی قطعی بررسی و به صورت اختصاصی برای بیمار رزرو می‌نماید.',
     perk: 'پایان سرگردانی در داروخانه‌ها',
     kpi: 'تضمین قطعی موجودی دارو',
-    heroImage: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=600&q=80',
+    heroImage: '/assets/aistudio/________fa037500.jpg',
     characterLabel: 'انبار مکانیزه و رزرو سیستمی',
     accentTag: 'عدم کسری دارو در تفت',
   },
@@ -66,7 +76,7 @@ export const JOURNEY_STEPS = [
     desc: 'پرسنل مجرب داروخانه اقلام را از قفسه‌ها چیدمان کرده و در کیسه بهداشتی و پلمپ‌شده با برچسب کد عددی اختصاصی بیمار (بدون درج نام جهت حفظ محرمانگی) در باجه ویژه داروتفت قرار می‌دهند.',
     perk: 'حفظ ۱۰۰٪ حریم خصوصی بیمار',
     kpi: 'برچسب‌گذاری با کد عددی',
-    heroImage: 'https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=600&q=80',
+    heroImage: '/assets/aistudio/_______________5a3ba072.webp',
     characterLabel: 'تیم تریاژ و بسته‌بندی محرمانه',
     accentTag: 'باجه اختصاصی شماره ۱',
   },
@@ -80,7 +90,7 @@ export const JOURNEY_STEPS = [
     desc: 'پیش‌فاکتور شفاف با تفکیک دقیق سهم سازمان‌های بیمه‌گر و سهم پرداختی بیمار صادر شده و پیامک به همراه بارکد ارسال می‌شود. بیمار می‌تواند وجه را نقداً پرداخت کرده یا از تسهیلات اقساطی سلامت (۲ تا ۱۲ ماه بدون ضامن) بهره‌مند شود.',
     perk: 'طرح اقساط سلامت ۲ تا ۱۲ ماهه',
     kpi: 'شفافیت ریالی قبل از حرکت',
-    heroImage: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=600&q=80',
+    heroImage: '/assets/aistudio/____________60fcf1f0.jpg',
     characterLabel: 'فاکتور شفاف و وام قرض‌الحسنه',
     accentTag: 'طرح رفاه سلامت تفت',
   },
@@ -94,7 +104,7 @@ export const JOURNEY_STEPS = [
     desc: 'بیمار در زمان تعیین‌شده به باجه اکسپرس داروتفت در داروخانه منتخب مراجعه نموده و صرفاً با ارائه کد عددی اختصاصی، بسته آماده خود را بدون ایستادن در صف‌های طولانی و بدون کوچک‌ترین معطلی تحویل می‌گیرد.',
     perk: 'کاهش زمان انتظار از ۴۵ به ۲ دقیقه',
     kpi: '۰ دقیقه معطلی در صف',
-    heroImage: 'https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&w=600&q=80',
+    heroImage: '/assets/aistudio/6-___________6ccf8aad.jpg',
     characterLabel: 'بیمار در حال دریافت ۲ دقیقه‌ای',
     accentTag: 'باجه اکسپرس بدون صف',
   },
@@ -157,8 +167,8 @@ export const PatientJourney3D: React.FC<PatientJourney3DProps> = ({ lang = 'fa' 
                 >
                   <Icon size={16} />
                 </div>
-                <span className="text-[11px] sm:text-xs font-black truncate w-full">
-                  {step.shortTitle}
+                <span className="text-[11px] sm:text-xs font-black truncate w-full tabular-nums">
+                  {step.step.toLocaleString('fa-IR')}. {step.shortTitle.replace(/^[۰-۹0-9]+\.\s*/, '')}
                 </span>
               </button>
             );
@@ -171,14 +181,17 @@ export const PatientJourney3D: React.FC<PatientJourney3DProps> = ({ lang = 'fa' 
 
             {/* Right: Step Details (7 Cols) */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="px-3.5 py-1 rounded-full bg-gradient-to-r from-[#590d22] to-[#7209b7] text-white font-black">
-                  {activeStep.badge}
-                </span>
-                <span className="font-bold text-[#7209b7] dark:text-[#f72585] flex items-center gap-1.5">
-                  <Clock size={14} />
-                  {activeStep.time}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="px-3.5 py-1 rounded-full bg-gradient-to-r from-[#590d22] to-[#7209b7] text-white font-black">
+                    {activeStep.badge}
+                  </span>
+                  <span className="font-bold text-[#7209b7] dark:text-[#f72585] flex items-center gap-1.5">
+                    <Clock size={14} />
+                    {activeStep.time}
+                  </span>
+                </div>
+                <MiniCharacter type={STEP_CHARACTERS[activeStep.step] || 'capsule'} size="sm" />
               </div>
 
               <h3 className="text-xl sm:text-2xl font-black text-[#38040e] dark:text-white leading-snug">
@@ -241,49 +254,28 @@ export const PatientJourney3D: React.FC<PatientJourney3DProps> = ({ lang = 'fa' 
                   <span>گام بعدی</span>
                   <ChevronLeft size={16} />
                 </button>
-
-                <span className="text-xs font-mono text-[#7209b7] dark:text-[#f72585] mr-auto font-black">
-                  گام {activeStepIndex + 1} از ۶
-                </span>
               </div>
             </div>
 
-            {/* Left: Visual Scene Card (5 Cols, 2D static) */}
+            {/* Left: Visual Scene Card (Clean image without bottom caption or overlay) */}
             <div className="lg:col-span-5">
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-2 border-white/40 dark:border-[#590d22] bg-gradient-to-tr from-[#38040e] via-[#590d22] to-[#7209b7]">
+              <div className="group relative rounded-3xl overflow-hidden shadow-2xl border-2 border-[#ecd3e5] dark:border-[#590d22] bg-[#faf4f8] dark:bg-[#2b091f] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-12px_rgba(114,9,183,0.35)] motion-reduce:transform-none">
                 <div className="relative aspect-[4/3] w-full overflow-hidden">
                   {!failedImages[activeStep.step] ? (
                     <img
                       src={activeStep.heroImage}
-                      alt={activeStep.characterLabel}
+                      alt={activeStep.title}
                       referrerPolicy="no-referrer"
                       onError={() =>
                         setFailedImages((prev) => ({ ...prev, [activeStep.step]: true }))
                       }
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none will-change-transform"
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#590d22] via-[#7209b7] to-[#f72585] text-white p-6 text-center gap-3">
-                      <activeStep.icon size={40} />
-                      <span className="font-bold text-sm">
-                        {activeStep.characterLabel}
-                      </span>
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#590d22] via-[#7209b7] to-[#f72585] text-white p-6 text-center gap-3 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none">
+                      <activeStep.icon size={40} className="transition-transform duration-300 group-hover:scale-110" />
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#2b091f]/90 via-transparent to-transparent" />
-
-                  <div className="absolute top-3.5 right-3.5 px-3 py-1 rounded-full bg-white/95 dark:bg-[#1f0714]/95 text-[#590d22] dark:text-[#f72585] text-[11px] font-black shadow-md">
-                    {activeStep.accentTag}
-                  </div>
-                </div>
-
-                <div className="p-5 text-white flex items-center justify-between gap-3">
-                  <h4 className="text-sm sm:text-base font-black">
-                    {activeStep.characterLabel}
-                  </h4>
-                  <span className="text-xs font-mono font-bold text-[#fcd0df] shrink-0">
-                    مرحله {activeStep.step}
-                  </span>
                 </div>
               </div>
             </div>

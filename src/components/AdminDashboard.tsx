@@ -16,6 +16,7 @@ import { TAFT_PHARMACIES } from '../data/taftData';
 interface AdminDashboardProps {
   orders: PrescriptionOrder[];
   onInspectPharmacy?: (pharmacyId?: string) => void;
+  successfulExchangesCount?: number;
 }
 
 /**

@@ -2,16 +2,16 @@ import React from 'react';
 import {
   CheckCircle2,
   ArrowLeft,
-  CreditCard,
   ArrowRight,
   Home,
 } from 'lucide-react';
 import { PrescriptionOrder } from '../types/pharmacy';
+import { MiniCharacter } from './MiniCharacter';
 
 interface OrderSuccessPageProps {
   order: PrescriptionOrder;
   onGoToTracking: () => void;
-  onOpenInstallment: (order: PrescriptionOrder) => void;
+  onOpenInstallment?: (order: PrescriptionOrder) => void;
   onStartNewOrder: () => void;
   onBackToHome: () => void;
 }
@@ -19,7 +19,6 @@ interface OrderSuccessPageProps {
 export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({
   order,
   onGoToTracking,
-  onOpenInstallment,
   onStartNewOrder,
   onBackToHome,
 }) => {
@@ -52,57 +51,39 @@ export const OrderSuccessPage: React.FC<OrderSuccessPageProps> = ({
       <div className="bg-white dark:bg-[#1f0714] rounded-[32px] p-6 sm:p-10 border-2 border-emerald-500/60 dark:border-emerald-500/70 shadow-2xl space-y-7">
         {/* Green Success Hero */}
         <div className="bg-[#f0fdf4] dark:bg-[#062512]/90 border-2 border-emerald-600/50 dark:border-emerald-500 rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-          <div className="space-y-2 flex-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 text-xs font-black">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-              <span>وضعیت زنده: در انتظار تایید متصدی</span>
-            </div>
-
+          <div className="space-y-2.5 flex-1">
             <h1 className="text-xl sm:text-2xl font-black text-emerald-900 dark:text-emerald-200">
               {isDirectPurchase
-                ? 'سفارش شما با موفقیت به سیستم داروخانه تفت منتقل شد!'
-                : 'نسخه شما با موفقیت به سیستم داروخانه تفت منتقل شد!'}
+                ? 'سفارش شما با موفقیت به سیستم داروخانه منتقل شد!'
+                : 'نسخه شما با موفقیت به سیستم داروخانه منتقل شد!'}
             </h1>
 
             <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-300 font-medium leading-relaxed">
               کد پیگیری اختصاصی:{' '}
               <span className="font-mono font-black text-emerald-900 dark:text-emerald-100 bg-emerald-100/80 dark:bg-emerald-900/60 px-2.5 py-0.5 rounded-lg">
                 {order.trackingCode}
-              </span>{' '}
-              |{' '}
-              {isDirectPurchase
-                ? 'سفارش شما جهت آماده‌سازی و تحویل'
-                : 'نسخه شما جهت کنترل موجودی و تایید دوز'}{' '}
-              به کارتابل <strong>{order.pharmacyName}</strong> ارسال گردید.
+              </span>
             </p>
           </div>
 
-          <div className="w-16 h-16 rounded-3xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-emerald-600/25">
-            <CheckCircle2 size={36} />
+          <div className="flex items-center gap-3 shrink-0">
+            <MiniCharacter type="success" size="lg" />
+            <div className="w-16 h-16 rounded-3xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-emerald-600/25">
+              <CheckCircle2 size={36} />
+            </div>
           </div>
         </div>
 
-        {/* Primary Action Buttons */}
-        <div className="pt-4 border-t border-[#f3e5f0] dark:border-[#590d22] flex flex-col sm:flex-row items-center justify-between gap-3">
+        {/* Primary Action Button (Centered) */}
+        <div className="pt-4 border-t border-[#f3e5f0] dark:border-[#590d22] flex items-center justify-center">
           <button
             type="button"
             onClick={onGoToTracking}
-            className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#590d22] via-[#7209b7] to-[#800f2f] hover:opacity-95 text-white font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition-all hover:scale-[1.01] cursor-pointer"
+            className="w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-gradient-to-r from-[#590d22] via-[#7209b7] to-[#800f2f] hover:opacity-95 text-white font-black text-xs sm:text-sm shadow-lg flex items-center justify-center gap-2 transition-all hover:scale-[1.01] cursor-pointer"
           >
             <ArrowLeft size={16} />
             <span>مشاهده وضعیت سفارش در پایش نوبت</span>
           </button>
-
-          {order.paymentMethod === 'installment' && (
-            <button
-              type="button"
-              onClick={() => onOpenInstallment(order)}
-              className="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-[#7209b7] hover:bg-[#590d22] text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <CreditCard size={15} />
-              <span>مشاهده پیش‌فاکتور و تنظیم اقساط سلامت (۲ الی ۱۲ ماه)</span>
-            </button>
-          )}
         </div>
       </div>
     </section>

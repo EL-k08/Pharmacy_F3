@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { MiniCharacter } from './MiniCharacter';
 
 interface HeroProps {
   onStartPrescription: () => void;
@@ -85,7 +86,7 @@ export const Hero: React.FC<HeroProps> = ({
               <h2 className="text-[1.5rem] sm:text-3xl lg:text-[1.95rem] xl:text-[2.45rem] font-black text-[#1d182b] dark:text-white leading-[1.45] tracking-tight">
                 {isFa ? (
                   <>
-                    نسخات رو{' '}
+                    نسخه‌ات رو{' '}
                     <span className="bg-gradient-to-l from-[#a21caf] via-[#8b2fc9] to-[#7209b7] dark:from-[#e879f9] dark:to-[#c084fc] bg-clip-text text-transparent">
                       آنلاین
                     </span>{' '}
@@ -120,8 +121,8 @@ export const Hero: React.FC<HeroProps> = ({
                   : 'Easy medication ordering from trusted local pharmacies'}
               </p>
 
-              {/* Primary Pill CTA Button */}
-              <div className="pt-1">
+              {/* Primary Pill CTA Button + Mini Character */}
+              <div className="pt-1 flex flex-wrap items-center gap-4">
                 <button
                   type="button"
                   onClick={onStartPrescription}
@@ -135,6 +136,7 @@ export const Hero: React.FC<HeroProps> = ({
                     }`}
                   />
                 </button>
+                <MiniCharacter type="capsule" size="md" ariaLabel={isFa ? 'کپسول راهنمای نسخه‌یار' : 'NoskheYar Capsule Mascot'} />
               </div>
             </div>
 

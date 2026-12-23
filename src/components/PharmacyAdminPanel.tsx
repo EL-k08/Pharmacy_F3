@@ -20,7 +20,9 @@ import {
   ArrowLeft,
   RotateCcw,
   Check,
-  ShoppingBag
+  ShoppingBag,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { Pharmacy, PrescriptionOrder } from '../types/pharmacy';
 import { TAFT_PHARMACIES } from '../data/taftData';
@@ -48,16 +50,21 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
   const [activePharmacyId, setActivePharmacyId] = useState<string>(initialPharmacyId);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   
-  // Search & Status filters for online orders queue
+  // Search filter for online orders queue
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isOtherPharmaciesOpen, setIsOtherPharmaciesOpen] = useState<boolean>(false);
   const [smsResentToast, setSmsResentToast] = useState<boolean>(false);
+  const [showOrderDetails, setShowOrderDetails] = useState<boolean>(false);
+  const fallbackCreatedTime = useMemo(
+    () => new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
+    []
+  );
 
   // Sync strictly with lockedPharmacyId (when isolated pharmacy login) or selectedPharmacyId
   useEffect(() => {
     setActivePharmacyId(lockedPharmacyId || selectedPharmacyId);
     setSelectedOrderId(null);
+    setShowOrderDetails(false);
   }, [lockedPharmacyId, selectedPharmacyId]);
 
   const effectivePharmacyId = lockedPharmacyId || activePharmacyId;
@@ -73,14 +80,6 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
   // Filtered orders in queue
   const filteredOrders = useMemo(() => {
     return pharmacyOrders.filter(order => {
-      // Status filter
-      if (statusFilter !== 'all') {
-        const stepNum = parseInt(statusFilter, 10);
-        if (!isNaN(stepNum) && order.currentStepIndex !== stepNum) {
-          return false;
-        }
-      }
-
       // Search query filter
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
@@ -93,7 +92,7 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
 
       return true;
     });
-  }, [pharmacyOrders, statusFilter, searchQuery]);
+  }, [pharmacyOrders, searchQuery]);
 
   // Default selected order
   const selectedOrder = filteredOrders.find(o => o.id === selectedOrderId) 
@@ -158,26 +157,19 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
     <section id="pharmacy-panel" className="py-6 bg-white dark:bg-[#14030d] relative text-right">
       <div className="max-w-full mx-auto px-2 sm:px-4">
         
-        {/* Clean Section Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[#f3e5f0] dark:border-[#590d22]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#fdf0f7] dark:bg-[#38040e] text-[#f72585] flex items-center justify-center">
-              <Store size={20} />
+        {/* Header shown only in read-only admin overview */}
+        {readOnly && (
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-[#f3e5f0] dark:border-[#590d22]">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-[#fdf0f7] dark:bg-[#38040e] text-[#f72585] flex items-center justify-center">
+                <Store size={20} />
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black text-[#38040e] dark:text-white">
+                {lang === 'fa' ? 'پایش وضعیت داروخانه‌های تفت' : 'Taft Pharmacies Status'}
+              </h2>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-[#38040e] dark:text-white">
-              {readOnly
-                ? (lang === 'fa' ? 'پایش وضعیت داروخانه‌های تفت' : 'Taft Pharmacies Status')
-                : (lang === 'fa' ? 'پنل تریاژ و مدیریت سفارش‌های داروخانه' : 'Pharmacy Triage & Orders')}
-            </h2>
           </div>
-          <div className="flex items-center gap-2">
-            {lockedPharmacyId && (
-              <span className="px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-black">
-                {activePharmacy.name}
-              </span>
-            )}
-          </div>
-        </div>
+        )}
 
         {/* TOP PHARMACY SELECTOR (Hidden when lockedPharmacyId enforces single-pharmacy isolation) */}
         {!lockedPharmacyId && (
@@ -290,39 +282,20 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
         </div>
 
         {/* MAIN WORK AREA: ORDER QUEUE (RIGHT 4 COLS) & ORDER DETAIL CONSOLE (MAIN 8 COLS) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           
-          {/* 2. صف سفارش‌های آنلاین (Requirement 6: Matching Screenshot) */}
-          <div className="lg:col-span-4 sticky-right-sidebar lg:sticky lg:top-0 lg:self-start z-20 bg-white dark:bg-[#1f0714] rounded-3xl p-4 border-2 border-[#ecd3e5] dark:border-[#590d22] shadow-sm space-y-4">
+          {/* 2. صف سفارشات */}
+          <div className="lg:col-span-4 h-full flex flex-col bg-white dark:bg-[#1f0714] rounded-3xl p-4 border-2 border-[#ecd3e5] dark:border-[#590d22] shadow-sm space-y-4">
             
-            {/* Queue Header: Badge + Status Dropdown */}
+            {/* Queue Header */}
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#f3e5f0] dark:border-[#590d22]">
               <div className="flex items-center gap-2">
                 <ShoppingBag size={18} className="text-[#f72585]" />
                 <h4 className="text-sm font-black text-[#38040e] dark:text-white">
-                  {lang === 'fa' ? 'صف سفارش‌های آنلاین' : 'Online Orders Queue'}
+                  {lang === 'fa'
+                    ? `صف سفارشات (${pharmacyOrders.length.toLocaleString('fa-IR')})`
+                    : `Orders Queue (${pharmacyOrders.length})`}
                 </h4>
-                <span className="w-6 h-6 rounded-full bg-[#fdf0f7] dark:bg-[#38040e] text-[#f72585] font-black text-xs flex items-center justify-center border border-[#ecd3e5] dark:border-[#7209b7]">
-                  {pharmacyOrders.length}
-                </span>
-              </div>
-
-              {/* Status Filter Dropdown */}
-              <div className="relative">
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="bg-[#faf4f8] dark:bg-[#250918] text-xs font-bold text-[#590d22] dark:text-[#f72585] py-1.5 px-3 rounded-xl border border-[#dfc2d7] dark:border-[#590d22] focus:outline-none cursor-pointer"
-                >
-                  <option value="all">{lang === 'fa' ? 'همه وضعیت‌ها ⌵' : 'All Statuses ⌵'}</option>
-                  <option value="0">{lang === 'fa' ? '۱. ثبت اولیه' : '1. Registered'}</option>
-                  <option value="1">{lang === 'fa' ? '۲. بررسی دوز پزشک' : '2. Dose Review'}</option>
-                  <option value="2">{lang === 'fa' ? '۳. کنترل انبار تفت' : '3. Inventory'}</option>
-                  <option value="3">{lang === 'fa' ? '۴. چیدمان و بسته' : '4. Packing'}</option>
-                  <option value="4">{lang === 'fa' ? '۵. صدور فاکتور و پیامک' : '5. Invoiced'}</option>
-                  <option value="5">{lang === 'fa' ? '۶. آماده باجه اکسپرس' : '6. Ready'}</option>
-                  <option value="6">{lang === 'fa' ? '✓ تحویل شده به بیمار' : '✓ Delivered'}</option>
-                </select>
               </div>
             </div>
 
@@ -332,14 +305,14 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={lang === 'fa' ? 'جستجو با کدملی، نام یا کد رهگیری...' : 'Search by national ID, name or tracking code...'}
+                placeholder={lang === 'fa' ? 'جستجو از طریق شناسه نسخه' : 'Search by prescription ID'}
                 className="w-full bg-[#faf4f8] dark:bg-[#250918] text-xs text-[#38040e] dark:text-white placeholder-[#a88a9e] rounded-xl pr-9 pl-4 py-2.5 border border-[#dfc2d7] dark:border-[#590d22] focus:outline-none focus:border-[#f72585]"
               />
               <Search size={15} className="absolute right-3 top-3 text-[#a88a9e]" />
             </div>
 
             {/* Cards List */}
-            <div className="space-y-2.5 max-h-[580px] overflow-y-auto pr-0.5">
+            <div className="space-y-2.5 flex-1 min-h-[260px] max-h-[680px] overflow-y-auto overflow-x-hidden thin-scrollbar pl-1 pr-0.5">
               {filteredOrders.length === 0 ? (
                 <div className="bg-[#faf4f8] dark:bg-[#250918] p-8 rounded-2xl border-2 border-dashed border-[#dfc2d7] dark:border-[#590d22] text-center text-xs text-[#6e5564] dark:text-[#d8b4cc] font-bold">
                   {lang === 'fa' ? 'سفارشی با این فیلتر یافت نشد.' : 'No orders match this filter.'}
@@ -351,43 +324,31 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
                   return (
                     <div
                       key={order.id}
-                      onClick={() => setSelectedOrderId(order.id)}
+                      onClick={() => {
+                        setSelectedOrderId(order.id);
+                        setShowOrderDetails(false);
+                      }}
                       className={`cursor-pointer rounded-2xl p-3.5 border-2 transition-all text-right ${
                         isSelected
                           ? 'bg-[#fff0f5] dark:bg-[#38040e] border-[#f72585] shadow-md shadow-[#f72585]/15 scale-[1.01]'
                           : 'bg-white dark:bg-[#1f0714] border-[#ecd3e5] dark:border-[#590d22] hover:bg-[#faf4f8] dark:hover:bg-[#2b091f]'
                       }`}
                     >
-                      {/* Card Row 1: Tracking code + Patient code */}
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-black text-sm text-[#590d22] dark:text-[#f72585]">{order.trackingCode}</span>
-                          <span className="px-2 py-0.5 rounded-lg bg-[#f3e5f5] dark:bg-[#250918] text-[#7209b7] dark:text-[#f72585] font-mono font-black text-xs">
-                            #{order.patientCode}
-                          </span>
-                        </div>
-                        <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black ${statusInfo.color}`}>
+                      {/* Card Row 1: Tracking code + Status */}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-black text-sm text-[#590d22] dark:text-[#f72585] truncate">{order.trackingCode}</span>
+                        <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black shrink-0 ${statusInfo.color}`}>
                           {statusInfo.label}
                         </span>
                       </div>
 
-                      {/* Card Row 2: Medications count + Time */}
-                      <div className="flex items-center justify-between text-xs text-[#6e5564] dark:text-[#d8b4cc] py-1">
-                        <span>{order.items.length} {lang === 'fa' ? 'قلم دارو تجویزی' : 'items'}</span>
-                        <span className="text-[10px] text-stone-400 font-medium flex items-center gap-1">
-                          <Clock size={11} />
-                          {order.createdAt}
+                      {/* Card Row 2: Registration Time + Price */}
+                      <div className="mt-3 pt-2.5 border-t border-[#f3e5f0] dark:border-[#590d22] flex items-center justify-between gap-2 text-xs">
+                        <span className="text-[11px] text-[#6e5564] dark:text-[#d8b4cc] font-bold flex items-center gap-1.5">
+                          <Clock size={12} className="text-[#a88a9e]" />
+                          <span>{order.createdAt === 'هم‌اکنون' ? fallbackCreatedTime : order.createdAt}</span>
                         </span>
-                      </div>
-
-                      {/* Card Row 3: Price in Pink */}
-                      <div className="mt-2 pt-2 border-t border-[#f3e5f0] dark:border-[#590d22] flex items-center justify-between text-xs">
-                        <span className="text-[11px] text-[#7209b7] dark:text-[#f72585] font-bold">
-                          {order.currentStepIndex >= 6
-                            ? (lang === 'fa' ? 'تحویل شده (۶ از ۶) ✓' : 'Delivered (6 of 6) ✓')
-                            : (lang === 'fa' ? `گام ${order.currentStepIndex + 1} از ۶` : `Step ${order.currentStepIndex + 1} of 6`)}
-                        </span>
-                        <strong className="text-sm font-black text-[#f72585]">
+                        <strong className="text-sm font-black text-[#f72585] shrink-0">
                           {order.finalAmount.toLocaleString('fa-IR')} {lang === 'fa' ? 'تومان' : 'Toman'}
                         </strong>
                       </div>
@@ -400,9 +361,9 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
           </div>
 
           {/* 3. ACTIVE ORDER PHARMACIST CONSOLE (MAIN 8 COLS) */}
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-8 h-full">
             {selectedOrder ? (
-              <div className="bg-[#fcf9f5] dark:bg-[#1f0714] rounded-3xl p-6 sm:p-7 border-2 border-[#ecd3e5] dark:border-[#590d22] shadow-lg text-right space-y-6">
+              <div className="h-full flex flex-col bg-[#fcf9f5] dark:bg-[#1f0714] rounded-3xl p-6 sm:p-7 border-2 border-[#ecd3e5] dark:border-[#590d22] shadow-lg text-right space-y-6">
                 
                 {/* Header of Active Order */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#ebd4e5] dark:border-[#590d22]">
@@ -417,103 +378,108 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
                       </span>
                     </h4>
                   </div>
-                  <div className="text-left">
-                    <span className="text-xs text-[#6e5564] dark:text-[#d8b4cc] block">
-                      {lang === 'fa' ? 'زمان مراجعه دلخواه:' : 'Pickup Time:'}
-                    </span>
-                    <strong className="text-xs font-bold text-[#590d22] dark:text-[#f72585]">{selectedOrder.pickupTime}</strong>
-                  </div>
-                </div>
-
-                {/* Items Table */}
-                <div>
-                  <h5 className="text-xs font-black text-[#590d22] dark:text-[#f72585] mb-2 flex items-center gap-1.5">
-                    <Boxes size={14} className="text-[#7209b7]" />
-                    {lang === 'fa' ? 'اقلام نسخه جهت کنترل موجودی و چیدمان:' : 'Prescription Items for Inventory & Packing:'}
-                  </h5>
-                  <div className="bg-white dark:bg-[#250918] rounded-2xl border border-[#dfc2d7] dark:border-[#590d22] overflow-hidden">
-                    <table className="w-full text-right text-xs">
-                      <thead className="bg-[#f7eef7] dark:bg-[#38040e] text-[#38040e] dark:text-white font-black">
-                        <tr>
-                          <th className="p-3">{lang === 'fa' ? 'نام دارو' : 'Drug Name'}</th>
-                          <th className="p-3">{lang === 'fa' ? 'دوز / شکل' : 'Dosage'}</th>
-                          <th className="p-3">{lang === 'fa' ? 'دستور مصرف' : 'Instructions'}</th>
-                          <th className="p-3">{lang === 'fa' ? 'قیمت مصوب' : 'Price'}</th>
-                          <th className="p-3 text-center">{lang === 'fa' ? 'وضعیت انبار' : 'Stock'}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#f3e5f0] dark:divide-[#590d22]">
-                        {selectedOrder.items.map((item, idx) => (
-                          <tr key={idx}>
-                            <td className="p-3 font-bold text-[#38040e] dark:text-white">{item.name}</td>
-                            <td className="p-3 text-[#6e5564] dark:text-[#d8b4cc]">{item.dosage}</td>
-                            <td className="p-3 text-[#6e5564] dark:text-[#d8b4cc]">{item.instructions}</td>
-                            <td className="p-3 font-bold text-[#7209b7] dark:text-[#f72585]">{item.priceEstimate.toLocaleString('fa-IR')} ت</td>
-                            <td className="p-3 text-center">
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
-                                {lang === 'fa' ? 'تأیید موجودی' : 'In Stock'}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Financial Summary & Payment Breakdown */}
-                <div className="bg-white dark:bg-[#250918] p-4 rounded-2xl border border-[#ecd3e5] dark:border-[#590d22] space-y-2 text-xs">
-                  <div className="flex justify-between items-center text-[#6e5564] dark:text-[#d8b4cc]">
-                    <span>{lang === 'fa' ? 'کل مبلغ ناخالص نسخه:' : 'Gross Total:'}</span>
-                    <strong className="text-[#2b091f] dark:text-white">{selectedOrder.finalAmount.toLocaleString('fa-IR')} {lang === 'fa' ? 'تومان' : 'Toman'}</strong>
-                  </div>
-                  <div className="flex justify-between items-center text-[#6e5564] dark:text-[#d8b4cc]">
-                    <span>{lang === 'fa' ? 'سهم پرداختی بیمه سلامت / تأمین اجتماعی:' : 'Insurance Share:'}</span>
-                    <span className="text-emerald-700 dark:text-emerald-400 font-bold">{selectedOrder.insuranceShare.toLocaleString('fa-IR')} {lang === 'fa' ? 'تومان-' : 'Toman-'}</span>
-                  </div>
-                  <div className="flex justify-between items-center pt-2 border-t border-[#f3e5f0] dark:border-[#590d22] text-sm font-black text-[#590d22] dark:text-[#f72585]">
-                    <span>{lang === 'fa' ? 'سهم خالص بیمار:' : 'Patient Share:'}</span>
-                    <span>{selectedOrder.patientShare.toLocaleString('fa-IR')} {lang === 'fa' ? 'تومان' : 'Toman'}</span>
-                  </div>
-
-                  {selectedOrder.paymentMethod === 'installment' && (
-                    <div className="p-2.5 bg-[#fdf0f7] dark:bg-[#38040e] rounded-xl border border-[#e0b1cb] dark:border-[#7209b7] flex items-center justify-between mt-2">
-                      <span className="text-[11px] font-bold text-[#7209b7] dark:text-white">
-                        {lang === 'fa' 
-                          ? `طرح تقسیط ${selectedOrder.installmentMonths || 4} ماهه انتخاب شده است`
-                          : `${selectedOrder.installmentMonths || 4}-Month Installment Plan Active`}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="text-left">
+                      <span className="text-xs text-[#6e5564] dark:text-[#d8b4cc] block">
+                        {lang === 'fa' ? 'زمان مراجعه دلخواه:' : 'Pickup Time:'}
                       </span>
-                      {!readOnly && onOpenInstallmentForOrder && (
-                        <button
-                          onClick={() => onOpenInstallmentForOrder(selectedOrder)}
-                          className="px-2.5 py-1 rounded-lg bg-[#7209b7] text-white text-[10px] font-black hover:bg-[#590d22] cursor-pointer"
-                        >
-                          {lang === 'fa' ? 'مشاهده و ویرایش اقساط' : 'View Installments'}
-                        </button>
+                      <strong className="text-xs font-bold text-[#590d22] dark:text-[#f72585]">{selectedOrder.pickupTime}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowOrderDetails((prev) => !prev)}
+                      className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#590d22] to-[#7209b7] hover:opacity-95 text-white text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer transition-all"
+                    >
+                      {showOrderDetails ? <EyeOff size={15} /> : <Eye size={15} />}
+                      <span>
+                        {showOrderDetails
+                          ? (lang === 'fa' ? 'بستن جزئیات نسخه' : 'Hide Prescription Details')
+                          : (lang === 'fa' ? 'مشاهده جزئیات نسخه' : 'View Prescription Details')}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Items Table & Financial Summary — revealed only when user clicks "مشاهده جزئیات نسخه" */}
+                {showOrderDetails && (
+                  <div className="space-y-5 animate-fade-in">
+                    <div>
+                      <h5 className="text-xs font-black text-[#590d22] dark:text-[#f72585] mb-2 flex items-center gap-1.5">
+                        <Boxes size={14} className="text-[#7209b7]" />
+                        {lang === 'fa' ? 'اقلام نسخه جهت کنترل موجودی و چیدمان:' : 'Prescription Items for Inventory & Packing:'}
+                      </h5>
+                      <div className="bg-white dark:bg-[#250918] rounded-2xl border border-[#dfc2d7] dark:border-[#590d22] overflow-x-auto">
+                        <table className="w-full text-right text-xs">
+                          <thead className="bg-[#f7eef7] dark:bg-[#38040e] text-[#38040e] dark:text-white font-black">
+                            <tr>
+                              <th className="p-3">{lang === 'fa' ? 'نام دارو' : 'Drug Name'}</th>
+                              <th className="p-3">{lang === 'fa' ? 'دوز / شکل' : 'Dosage'}</th>
+                              <th className="p-3">{lang === 'fa' ? 'دستور مصرف' : 'Instructions'}</th>
+                              <th className="p-3">{lang === 'fa' ? 'قیمت مصوب' : 'Price'}</th>
+                              <th className="p-3 text-center">{lang === 'fa' ? 'وضعیت انبار' : 'Stock'}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#f3e5f0] dark:divide-[#590d22]">
+                            {selectedOrder.items.map((item, idx) => (
+                              <tr key={idx}>
+                                <td className="p-3 font-bold text-[#38040e] dark:text-white">{item.name}</td>
+                                <td className="p-3 text-[#6e5564] dark:text-[#d8b4cc]">{item.dosage}</td>
+                                <td className="p-3 text-[#6e5564] dark:text-[#d8b4cc]">{item.instructions}</td>
+                                <td className="p-3 font-bold text-[#7209b7] dark:text-[#f72585]">{item.priceEstimate.toLocaleString('fa-IR')} ت</td>
+                                <td className="p-3 text-center">
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
+                                    {lang === 'fa' ? 'تأیید موجودی' : 'In Stock'}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Financial Summary & Payment Breakdown */}
+                    <div className="bg-white dark:bg-[#250918] p-4 rounded-2xl border border-[#ecd3e5] dark:border-[#590d22] space-y-2 text-xs">
+                      <div className="flex justify-between items-center text-[#6e5564] dark:text-[#d8b4cc]">
+                        <span>{lang === 'fa' ? 'کل مبلغ ناخالص نسخه:' : 'Gross Total:'}</span>
+                        <strong className="text-[#2b091f] dark:text-white">{selectedOrder.finalAmount.toLocaleString('fa-IR')} {lang === 'fa' ? 'تومان' : 'Toman'}</strong>
+                      </div>
+                      <div className="flex justify-between items-center text-[#6e5564] dark:text-[#d8b4cc]">
+                        <span>{lang === 'fa' ? 'سهم پرداختی بیمه سلامت / تأمین اجتماعی:' : 'Insurance Share:'}</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 font-bold">{selectedOrder.insuranceShare.toLocaleString('fa-IR')} {lang === 'fa' ? 'تومان-' : 'Toman-'}</span>
+                      </div>
+                      <div className="flex justify-between items-center pt-2 border-t border-[#f3e5f0] dark:border-[#590d22] text-sm font-black text-[#590d22] dark:text-[#f72585]">
+                        <span>{lang === 'fa' ? 'سهم خالص بیمار:' : 'Patient Share:'}</span>
+                        <span>{selectedOrder.patientShare.toLocaleString('fa-IR')} {lang === 'fa' ? 'تومان' : 'Toman'}</span>
+                      </div>
+
+                      {selectedOrder.paymentMethod === 'installment' && (
+                        <div className="p-2.5 bg-[#fdf0f7] dark:bg-[#38040e] rounded-xl border border-[#e0b1cb] dark:border-[#7209b7] flex items-center justify-between mt-2">
+                          <span className="text-[11px] font-bold text-[#7209b7] dark:text-white">
+                            {lang === 'fa' 
+                              ? `طرح تقسیط ${selectedOrder.installmentMonths || 4} ماهه انتخاب شده است`
+                              : `${selectedOrder.installmentMonths || 4}-Month Installment Plan Active`}
+                          </span>
+                          {!readOnly && onOpenInstallmentForOrder && (
+                            <button
+                              onClick={() => onOpenInstallmentForOrder(selectedOrder)}
+                              className="px-2.5 py-1 rounded-lg bg-[#7209b7] text-white text-[10px] font-black hover:bg-[#590d22] cursor-pointer"
+                            >
+                              {lang === 'fa' ? 'مشاهده و ویرایش اقساط' : 'View Installments'}
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {/* 5. STEP-BY-STEP PROGRESSIVE WORKFLOW (Requirement 6: Step by Step, Not all buttons exposed at once) */}
-                <div className="pt-4 border-t border-[#ebd4e5] dark:border-[#590d22] space-y-4">
+                <div className={`space-y-4 ${showOrderDetails ? 'pt-4 border-t border-[#ebd4e5] dark:border-[#590d22]' : ''}`}>
                   
                   <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-black text-[#38040e] dark:text-white block">
-                        {lang === 'fa' ? 'گردش‌کار مرحله‌به‌مرحله داروساز:' : 'Pharmacist Step-by-Step Workflow:'}
-                      </span>
-                      <span className="text-[10px] text-[#6e5564] dark:text-[#d8b4cc]">
-                        {lang === 'fa' 
-                          ? 'هر مرحله پس از تأیید کامل، گام بعدی را فعال می‌نماید.' 
-                          : 'Each step activates the next only after clinical confirmation.'}
-                      </span>
-                    </div>
-
-                    <span className="px-3 py-1 rounded-xl bg-[#fdf0f7] dark:bg-[#38040e] text-[#f72585] text-xs font-black border border-[#ecd3e5] dark:border-[#7209b7]">
-                      {selectedOrder.currentStepIndex >= 6
-                        ? (lang === 'fa' ? 'تکمیل شده: ۶ از ۶ ✓' : 'Completed: 6 of 6 ✓')
-                        : (lang === 'fa' ? `گام فعال: ${selectedOrder.currentStepIndex + 1} از ۶` : `Active Step: ${selectedOrder.currentStepIndex + 1} of 6`)}
+                    <span className="text-xs font-black text-[#38040e] dark:text-white block">
+                      {lang === 'fa' ? 'گردش‌کار مرحله‌به‌مرحله داروساز:' : 'Pharmacist Step-by-Step Workflow:'}
                     </span>
                   </div>
 
@@ -562,16 +528,6 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
                           </div>
 
                           <div>
-                            {isCompleted && (
-                              <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-lg">
-                                {lang === 'fa' ? 'انجام شد ✓' : 'Done ✓'}
-                              </span>
-                            )}
-                            {isCurrent && (
-                              <span className="text-[10px] font-black text-[#f72585] bg-[#fdf0f7] dark:bg-[#38040e] px-2 py-0.5 rounded-lg border border-[#f72585]/30">
-                                {lang === 'fa' ? 'در انتظار اقدام' : 'Action Required'}
-                              </span>
-                            )}
                             {isPending && (
                               <span className="text-[10px] text-stone-400 flex items-center gap-1">
                                 <Lock size={10} />
@@ -598,9 +554,6 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
                               : `SMS sent to ${selectedOrder.patientPhone || '09131524480'}:`}
                           </span>
                         </div>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900/80 text-emerald-900 dark:text-emerald-100">
-                          {lang === 'fa' ? 'ارسال موفق ✓' : 'Sent ✓'}
-                        </span>
                       </div>
 
                       <div className="p-3 rounded-xl bg-white/90 dark:bg-[#14030d]/80 border border-emerald-200 dark:border-emerald-800 text-[11px] leading-relaxed font-medium">
@@ -609,11 +562,8 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
                           : `«Dear citizen, your prescription is prepared at ${activePharmacy.name}. Please present code ${selectedOrder.trackingCode} at the 2-minute express counter.»`}
                       </div>
 
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-[10px] text-emerald-700 dark:text-emerald-400">
-                          {lang === 'fa' ? 'سامانه پیام‌کوتاه تفت | شناسه رهگیری پیام: SMS-88912' : 'Taft SMS Gateway | Ref ID: SMS-88912'}
-                        </span>
-                        {!readOnly && (
+                      {!readOnly && (
+                        <div className="flex items-center justify-end pt-1">
                           <button
                             onClick={handleResendSms}
                             className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 underline hover:no-underline cursor-pointer"
@@ -622,8 +572,8 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
                               ? (lang === 'fa' ? '✓ پیامک مجدداً مخابره شد' : '✓ SMS Resent')
                               : (lang === 'fa' ? 'ارسال مجدد پیامک' : 'Resend SMS')}
                           </button>
-                        )}
-                      </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -642,7 +592,7 @@ export const PharmacyAdminPanel: React.FC<PharmacyAdminPanelProps> = ({
                         <div className="p-4 rounded-2xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-700 text-center space-y-2">
                           <div className="flex items-center justify-center gap-2 text-emerald-900 dark:text-emerald-200 font-black text-sm">
                             <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400" />
-                            <span>{lang === 'fa' ? 'دارو با موفقیت در باجه ۲ دقیقه‌ای تفت به بیمار تحویل داده شد!' : 'Medication has been successfully delivered to the patient!'}</span>
+                            <span>{lang === 'fa' ? 'دارو با موفقیت به بیمار تحویل داده شد!' : 'Medication has been successfully delivered to the patient!'}</span>
                           </div>
                           <button
                             onClick={() => handleSafeStepUpdate(selectedOrder.id, 0)}

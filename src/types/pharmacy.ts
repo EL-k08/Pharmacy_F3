@@ -19,18 +19,48 @@ export interface MedicationItem {
   priceEstimate: number;
   inStock: boolean;
   urgency?: string;
+  rawLine?: string;
+  confidence?: number;
+  textType?: 'چاپی' | 'دست‌نویس' | 'ترکیبی';
+  location?: string;
+}
+
+export interface OcrLineItem {
+  lineNumber: number;
+  text: string;
+  textType?: 'چاپی' | 'دست‌نویس' | 'ترکیبی';
+  location?: string;
+  inkColor?: string;
+  confidence: number;
 }
 
 export interface OcrResult {
   rawText: string;
+  lines?: OcrLineItem[];
   doctorName?: string;
   patientNationalId?: string;
   date?: string;
   diagnosis?: string;
   medications: MedicationItem[];
-  estimatedTotal: number;
+  estimatedTotal?: number;
   pharmacistAdvice?: string;
   isAuthentic?: boolean;
+  engine?: string;
+  preprocessing?: {
+    originalWidth: number;
+    originalHeight: number;
+    processedWidth: number;
+    processedHeight: number;
+    upscaled: boolean;
+    steps: string[];
+  };
+  qualityMetrics?: {
+    width: number;
+    height: number;
+    sharpness: number;
+    contrast: number;
+    avgConfidence?: number;
+  };
 }
 
 export type PrescriptionType = 'electronic_code' | 'paper_image' | 'direct_purchase';

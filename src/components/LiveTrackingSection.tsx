@@ -8,9 +8,7 @@ import {
   Boxes,
   BellRing,
   BadgeCheck,
-  Sparkles,
   ShieldCheck,
-  UserCheck,
   PackageX,
   ArrowLeft,
   Receipt,
@@ -18,6 +16,7 @@ import {
   CreditCard,
 } from 'lucide-react';
 import { PrescriptionOrder } from '../types/pharmacy';
+import { MiniCharacter } from './MiniCharacter';
 
 interface LiveTrackingSectionProps {
   activeOrder: PrescriptionOrder | null;
@@ -114,8 +113,8 @@ export const LiveTrackingSection: React.FC<LiveTrackingSectionProps> = ({
   if (!activeOrder) {
     return (
       <section id="live-tracking" className="py-10 bg-white dark:bg-[#1f0714] rounded-3xl p-8 border-2 border-dashed border-[#dfc2d7] dark:border-[#590d22] text-center space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-[#fdf0f7] dark:bg-[#38040e] text-[#f72585] flex items-center justify-center mx-auto">
-          <PackageX size={32} />
+        <div className="flex items-center justify-center gap-3">
+          <MiniCharacter type="guide" size="lg" />
         </div>
         <h3 className="text-lg font-black text-[#38040e] dark:text-white">
           هیچ سفارش فعالی برای رهگیری یافت نشد
@@ -165,57 +164,38 @@ export const LiveTrackingSection: React.FC<LiveTrackingSectionProps> = ({
 
         {/* Main Tracker Card */}
         <div className="bg-white dark:bg-[#1f0714] rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-[#ecd3e5] dark:border-[#590d22] relative overflow-hidden">
-          {/* Top Bar: Order & Patient Info */}
+          {/* Top Bar: Order Number & Invoice Button */}
           <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#f3e5f0] dark:border-[#590d22]">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="bg-[#fdf0f7] dark:bg-[#2b091f] border border-[#dfc2d7] dark:border-[#590d22] px-4 py-2 rounded-2xl">
-                <span className="text-xs text-[#6e5564] dark:text-[#d8b4cc] font-bold block">شماره سفارش:</span>
-                <strong className="text-base font-black text-[#590d22] dark:text-[#f72585] tracking-wider">
-                  {activeOrder.trackingCode}
-                </strong>
-              </div>
-
-              <div className="bg-[#f3e5f5] dark:bg-[#38040e] border border-[#d8b4cc] dark:border-[#7209b7] px-4 py-2 rounded-2xl">
-                <span className="text-xs text-[#6e5564] dark:text-[#e0b1cb] font-bold flex items-center gap-1">
-                  <UserCheck size={12} className="text-[#7209b7] dark:text-[#f72585]" />
-                  کد اختصاصی سلامت بیمار:
-                </span>
-                <strong className="text-base font-black text-[#7209b7] dark:text-[#f72585] tracking-widest">
-                  #{activeOrder.patientCode || patientCode}
-                </strong>
-              </div>
+            <div className="bg-[#fdf0f7] dark:bg-[#2b091f] border border-[#dfc2d7] dark:border-[#590d22] px-4 py-2 rounded-2xl">
+              <span className="text-xs text-[#6e5564] dark:text-[#d8b4cc] font-bold block">شماره سفارش:</span>
+              <strong className="text-base font-black text-[#590d22] dark:text-[#f72585] tracking-wider">
+                {activeOrder.trackingCode}
+              </strong>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="bg-gradient-to-r from-[#fff0f5] to-[#f7eef7] dark:from-[#250918] dark:to-[#38040e] border border-[#e0b1cb] dark:border-[#590d22] px-4 py-2 rounded-2xl text-right">
-                <span className="text-xs text-[#6e5564] dark:text-[#d8b4cc] font-bold block">داروخانه منتخب تحویل:</span>
-                <span className="text-sm font-black text-[#590d22] dark:text-white flex items-center gap-1.5">
-                  <Store size={14} className="text-[#f72585]" />
-                  {activeOrder.pharmacyName}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowInvoiceModal(true)}
-                className="py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#590d22] via-[#7209b7] to-[#f72585] hover:opacity-95 text-white font-black text-xs shadow-md shadow-[#f72585]/20 flex items-center gap-2 transition-all hover:-translate-y-0.5 cursor-pointer"
-              >
-                <Receipt size={15} />
-                <span>مشاهده فاکتور و نسخه</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowInvoiceModal(true)}
+              className="py-2.5 px-4 rounded-2xl bg-gradient-to-r from-[#590d22] via-[#7209b7] to-[#f72585] hover:opacity-95 text-white font-black text-xs shadow-md shadow-[#f72585]/20 flex items-center gap-2 transition-all hover:-translate-y-0.5 cursor-pointer"
+            >
+              <Receipt size={15} />
+              <span>مشاهده فاکتور و نسخه</span>
+            </button>
           </div>
 
           {/* Stepper Progress Bar */}
           <div className="mt-8 mb-6">
-            <div className="flex justify-between items-center text-xs font-bold text-[#6e5564] dark:text-[#d8b4cc] mb-2">
+            <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-bold text-[#6e5564] dark:text-[#d8b4cc] mb-2">
               <span className="flex items-center gap-1.5">
                 <span className={`w-2.5 h-2.5 rounded-full bg-emerald-500 ${isDelivered ? '' : 'animate-pulse'}`} />
                 {isDelivered
-                  ? 'وضعیت تاییدشده: ۶. تحویل دارو به بیمار (تکمیل کامل فرآیند ✓)'
-                  : `وضعیت تاییدشده: ${currentStepData.title} (${currentStepData.subtitle})`}
+                  ? '۶. تحویل دارو به بیمار (تکمیل کامل فرآیند ✓)'
+                  : `${currentStepData.title} (${currentStepData.subtitle})`}
               </span>
-              <span>پیشرفت فرآیند: {Math.round(progressPercent)}٪</span>
+              <span className="flex items-center gap-1.5 text-[#7209b7] dark:text-[#f72585] font-black">
+                <Clock size={14} />
+                <span>زمان پایش فعال: {formatTime(elapsedSeconds)}</span>
+              </span>
             </div>
             <div className="w-full h-3 bg-[#f3e5f0] dark:bg-[#38040e] rounded-full overflow-hidden p-0.5">
               <div
@@ -267,71 +247,23 @@ export const LiveTrackingSection: React.FC<LiveTrackingSectionProps> = ({
                   >
                     {step.title}
                   </h6>
-                  <p className="text-[10px] text-[#6e5564] dark:text-[#d8b4cc] mt-1 font-medium line-clamp-1">
-                    {isCompleted
-                      ? step.index === 5 && isDelivered
-                        ? 'تحویل به بیمار ✓'
-                        : 'تأیید داروخانه ✓'
-                      : isActive
-                      ? 'در حال انجام توسط داروخانه...'
-                      : 'در انتظار تأیید'}
-                  </p>
+                  {isActive && (
+                    <p className="text-[10px] text-[#6e5564] dark:text-[#d8b4cc] mt-1.5 font-bold leading-relaxed">
+                      {currentStep === 5 ? (
+                        <strong className="text-emerald-700 dark:text-emerald-400 font-black">
+                          آماده در باجه (#{activeOrder.patientCode})
+                        </strong>
+                      ) : (
+                        <span>
+                          زمان تخمینی:{' '}
+                          <strong className="text-[#f72585]">{(5 - currentStep) * 30} ثانیه</strong>
+                        </span>
+                      )}
+                    </p>
+                  )}
                 </div>
               );
             })}
-          </div>
-
-          {/* Active Step Details Panel */}
-          <div className="bg-gradient-to-r from-[#fff9fc] to-[#fbf2ff] dark:from-[#250918] dark:to-[#38040e] p-5 sm:p-6 rounded-2xl border border-[#ecd3e5] dark:border-[#590d22] mt-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="space-y-1.5 text-right">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-[#7209b7] dark:text-[#f72585] font-bold flex items-center gap-1">
-                    <Clock size={13} />
-                    زمان پایش فعال: {formatTime(elapsedSeconds)}
-                  </span>
-                </div>
-                <h4 className="text-base sm:text-lg font-black text-[#38040e] dark:text-white">
-                  {isDelivered
-                    ? '۶. تحویل نهایی دارو به بیمار - باجه اکسپرس تفت'
-                    : `${currentStepData.title} - ${currentStepData.subtitle}`}
-                </h4>
-                <p className="text-xs sm:text-sm text-[#6e5564] dark:text-[#d8b4cc] leading-relaxed">
-                  {isDelivered
-                    ? 'داروی شما با موفقیت در باجه اکسپرس تفت به بیمار تحویل داده شد و فرآیند نسخه به پایان رسید.'
-                    : currentStepData.desc}
-                </p>
-              </div>
-
-              <div
-                className={`shrink-0 flex flex-col items-center md:items-start justify-center p-3.5 rounded-xl border shadow-xs ${
-                  isDelivered
-                    ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700'
-                    : 'bg-white dark:bg-[#1a050f] border-[#dfc2d7] dark:border-[#590d22]'
-                }`}
-              >
-                <div className="flex items-center gap-2 text-xs font-black text-[#590d22] dark:text-[#f72585] mb-1">
-                  <Sparkles size={15} className="text-[#f72585]" />
-                  <span>وضعیت باجه تحویل تفت:</span>
-                </div>
-                <p className="text-xs text-[#6e5564] dark:text-[#d8b4cc] font-medium text-center md:text-right">
-                  {isDelivered ? (
-                    <strong className="text-emerald-700 dark:text-emerald-400 font-black">
-                      تحویل دارو به بیمار با موفقیت انجام شد ✓
-                    </strong>
-                  ) : currentStep === 5 ? (
-                    <strong className="text-emerald-700 dark:text-emerald-400 font-black">
-                      هم‌اکنون بسته شما در باجه حاضر است! با اعلام کد #{activeOrder.patientCode} تحویل بگیرید.
-                    </strong>
-                  ) : (
-                    <span>
-                      زمان تخمینی باقی‌مانده:{' '}
-                      <strong className="text-[#f72585]">{(5 - currentStep) * 30} ثانیه</strong>
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
           </div>
         </div>
       </div>

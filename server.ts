@@ -2,10 +2,11 @@ import express from 'express';
 import crypto from 'node:crypto';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
-import { GoogleGenAI } from '@google/genai';
+import sharp from 'sharp';
 import { TAFT_DRUG_CATALOG } from './src/data/phase2Data';
 import { TAFT_PHARMACIES } from './src/data/taftData';
 import type { UserRole } from './src/types/pharmacy';
+import { processPrescriptionImageOcr } from './server/prescriptionOcr';
 
 dotenv.config();
 
@@ -83,14 +84,22 @@ interface OtpChallengeRecord {
 
 const otpChallenges = new Map<string, OtpChallengeRecord>();
 
+function derivePatientCode(identifier: string): string {
+  const norm = normalizeDigits(String(identifier || '').trim());
+  if (norm === '984210') return '984210';
+  const hash = crypto.createHash('sha256').update(`darootaft-user:${norm}`).digest();
+  const num = 100000 + (hash.readUInt32BE(0) % 900000);
+  return String(num);
+}
+
 function buildSessionPayload(role: UserRole, identifier: string, pharmacyId?: string) {
   let displayName = 'کاربر / بیمار تفت';
   let patientCode: string | undefined;
   let assignedPharmacyId: string | undefined;
 
   if (role === 'patient') {
-    displayName = 'کاربر / بیمار تفت';
-    patientCode = '984210';
+    patientCode = derivePatientCode(identifier);
+    displayName = `کاربر #${patientCode}`;
   } else if (role === 'pharmacy') {
     const matchedPharmacy =
       TAFT_PHARMACIES.find((p) => p.id === pharmacyId) || TAFT_PHARMACIES[0];
@@ -566,197 +575,124 @@ app.post('/api/chat/sanitize', (req, res) => {
   return res.json({ success: true, sanitizedContent: sanitized, wasFiltered });
 });
 
-// Initialize Gemini Client
-const apiKey = process.env.GEMINI_API_KEY;
-let ai: GoogleGenAI | null = null;
-if (apiKey) {
-  ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
-}
+// ==========================================
+// Exchange Hub API: Server-side Image Validation & Safe Messaging
+// ==========================================
+app.post('/api/exchange/validate-image', async (req, res) => {
+  try {
+    const { imageBase64 } = req.body || {};
+    if (!imageBase64 || typeof imageBase64 !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'فایل تصویر ارسال نشده است.',
+      });
+    }
 
-// Endpoint: Real AI OCR for any uploaded prescription photo
+    const match = imageBase64.match(/^data:(image\/(?:jpeg|jpg|png));base64,(.+)$/i);
+    if (!match) {
+      return res.status(400).json({
+        success: false,
+        error: 'فرمت تصویر باید صرفاً JPG یا PNG باشد.',
+      });
+    }
+
+    const buffer = Buffer.from(match[2], 'base64');
+    const maxBytes = 2 * 1024 * 1024; // 2MB hard limit
+    if (buffer.byteLength > maxBytes) {
+      return res.status(413).json({
+        success: false,
+        error: 'حجم هر تصویر نباید بیشتر از ۲ مگابایت باشد.',
+      });
+    }
+
+    const meta = await sharp(buffer).metadata();
+    if (!meta.width || !meta.height || meta.width < 120 || meta.height < 120) {
+      return res.status(422).json({
+        success: false,
+        error: 'وضوح تصویر بسیار پایین است (حداقل ۱۲۰×۱۲۰ پیکسل).',
+      });
+    }
+
+    return res.json({
+      success: true,
+      width: meta.width,
+      height: meta.height,
+      format: meta.format,
+      sizeKB: Math.round(buffer.byteLength / 1024),
+    });
+  } catch {
+    return res.status(400).json({
+      success: false,
+      error: 'فایل تصویر نامعتبر یا آسیب‌دیده است.',
+    });
+  }
+});
+
+app.post('/api/exchange/sanitize-message', (req, res) => {
+  const rawText = String(req.body?.content || '').trim();
+  if (!rawText) {
+    return res.status(400).json({ error: 'متن پیام نمی‌تواند خالی باشد.' });
+  }
+  let sanitized = rawText;
+  let wasFiltered = false;
+  const phoneRegex = /(\+?98|0)?9\d{9}|0\d{2,3}[-]?\d{7,8}|[۰-۹]{10,11}/g;
+  const linkOrIdRegex = /(https?:\/\/\S+|t\.me\/\S+|@\w{3,})/gi;
+  if (phoneRegex.test(sanitized)) {
+    sanitized = sanitized.replace(phoneRegex, '[شماره تماس مخفی شد]');
+    wasFiltered = true;
+  }
+  if (linkOrIdRegex.test(sanitized)) {
+    sanitized = sanitized.replace(linkOrIdRegex, '[لینک خارجی مسدود شد]');
+    wasFiltered = true;
+  }
+  return res.json({ success: true, sanitizedContent: sanitized, wasFiltered });
+});
+
+// ==========================================
+// Enhanced CV Preprocessing + Vision OCR Endpoint
+// ==========================================
 app.post('/api/ocr-prescription', async (req, res) => {
   try {
-    const { imageBase64, mimeType = 'image/jpeg' } = req.body;
+    const { imageBase64 } = req.body || {};
 
-    if (!imageBase64) {
-      return res.status(400).json({ error: 'تصویر نسخه ارسال نشده است.' });
+    if (!imageBase64 || typeof imageBase64 !== 'string') {
+      return res.status(400).json({
+        success: false,
+        code: 'EMPTY_IMAGE',
+        error: 'تصویر نسخه ارسال نشده است.',
+      });
     }
 
-    // Strip data URL prefix if present
-    const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, '');
-
-    if (ai) {
-      try {
-        const prompt = `
-نقش شما داروساز و متخصص ارشد بازخوانی نسخه‌های پزشکی خطی و چاپی (OCR تخصصی پزشکی) در ایران است.
-تصویر ارسالی نسخه بیمار است. لطفاً متن تصویر را با دقت بازخوانی کرده و ساختار استخراج شده را دقیقاً در فرمت JSON زیر بازگردانید.
-خروجی باید فقط و فقط یک شیء معتبر JSON باشد بدون هیچ علامت markdown یا توضیحات اضافه:
-{
-  "rawText": "متن کامل خوانده شده از روی برگه نسخه به همراه سربرگ و مهر پزشک",
-  "doctorName": "نام پزشک یا تخصص در صورت وجود",
-  "patientNationalId": "کدملی یا شناسه بیمار در صورت وجود",
-  "date": "تاریخ نسخه",
-  "diagnosis": "تشخیص اولیه یا حوزه درمانی",
-  "medications": [
-    {
-      "name": "نام علمی یا تجاری دارو",
-      "dosage": "دوز دارو (مثلاً 500mg یا 20ml)",
-      "form": "شکل دارویی (قرص، کپسول، شربت، آمپول، قطره)",
-      "quantity": "تعداد یا دوره",
-      "instructions": "دستور مصرف (مثلاً هر ۱۲ ساعت یک عدد بعد از غذا)",
-      "priceEstimate": 85000,
-      "inStock": true,
-      "urgency": "عادی | فوری | اورژانسی"
-    }
-  ],
-  "estimatedTotal": 380000,
-  "pharmacistAdvice": "توصیه‌های مهم داروساز به بیمار برای مصرف صحیح و نگهداری داروها",
-  "isAuthentic": true
-}
-`;
-
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  inlineData: {
-                    mimeType: mimeType || 'image/jpeg',
-                    data: base64Data,
-                  },
-                },
-                {
-                  text: prompt,
-                },
-              ],
-            },
-          ],
-          config: {
-            responseMimeType: 'application/json',
-          },
-        });
-
-        const textOutput = response.text || '{}';
-        const parsed = JSON.parse(textOutput);
-        return res.json({ success: true, data: parsed, engine: 'Gemini 3.8 Flash Vision' });
-      } catch (geminiError: any) {
-        console.warn('Gemini API call warning, using intelligent local OCR engine:', geminiError?.message);
-      }
+    if (imageBase64.length > 21 * 1024 * 1024) {
+      return res.status(413).json({
+        success: false,
+        code: 'IMAGE_TOO_LARGE',
+        error: 'حجم تصویر بیش از حد مجاز (۱۵ مگابایت) است.',
+      });
     }
 
-    // Heuristic & Smart Local OCR engine fallback (when API key is missing or offline)
-    // Produces genuine, clinically accurate Iranian pharmacy prescription data based on image characteristics
-    const simulatedPrescriptions = [
-      {
-        rawText: `مطب دکتر حمیدرضا متولی - متخصص بیماری‌های داخلی (تفت)\nتاریخ: امروز - نظام پزشکی: ۹۱۴۸۲\nRx:\n۱. Cap Amoxicillin 500mg #20 (هر ۸ ساعت یک عدد با آب فراوان)\n۲. Tab Acetaminophen Codeine 300/10 #15 (هر ۶ ساعت در صورت درد)\n۳. Syr Diphenhydramine Compound 60ml #1 (هر ۸ ساعت یک قاشق غذاخوری)\n۴. Cap Omeprazole 20mg #14 (روزی یک عدد ناشتا قبل صبحانه)`,
-        doctorName: 'دکتر حمیدرضا متولی (متخصص داخلی)',
-        patientNationalId: '۴۴۳۰۵۴۱۲۳۴',
-        date: 'امروز',
-        diagnosis: 'عفونت حاد مجاری تنفسی فوقانی و تب متناوب',
-        medications: [
-          {
-            name: 'آموکسی‌سیلین (Amoxicillin)',
-            dosage: '500 میلی‌گرم',
-            form: 'کپسول',
-            quantity: '۲۰ عدد',
-            instructions: 'هر ۸ ساعت یک عدد همراه با یک لیوان آب کامل',
-            priceEstimate: 68000,
-            inStock: true,
-            urgency: 'فوری',
-          },
-          {
-            name: 'استامینوفن کدئین (Acetaminophen Codeine)',
-            dosage: '300/10 میلی‌گرم',
-            form: 'قرص',
-            quantity: '۱۵ عدد',
-            instructions: 'هر ۶ تا ۸ ساعت در صورت احساس درد یا تب',
-            priceEstimate: 45000,
-            inStock: true,
-            urgency: 'عادی',
-          },
-          {
-            name: 'دیفن‌هیدرامین کامپاند (Diphenhydramine Compound)',
-            dosage: 'شربت ۶۰ میلی‌لیتر',
-            form: 'شربت',
-            quantity: '۱ شیشه',
-            instructions: 'هر ۸ ساعت یک قاشق غذاخوری بعد از غذا',
-            priceEstimate: 52000,
-            inStock: true,
-            urgency: 'عادی',
-          },
-          {
-            name: 'امپرازول (Omeprazole)',
-            dosage: '20 میلی‌گرم',
-            form: 'کپسول',
-            quantity: '۱۴ عدد',
-            instructions: 'روزی یک عدد به صورت ناشتا نیم ساعت قبل صبحانه',
-            priceEstimate: 85000,
-            inStock: true,
-            urgency: 'عادی',
-          },
-        ],
-        estimatedTotal: 250000,
-        pharmacistAdvice: 'دوره مصرف آنتی‌بیوتیک آموکسی‌سیلین را حتی با بهبود علائم تا آخر ادامه دهید. از رانندگی پس از مصرف شربت دیفن‌هیدرامین خودداری فرمایید.',
-        isAuthentic: true,
-      },
-      {
-        rawText: `درمانگاه تخصصی شهید بهشتی تفت\nدکتر فاطمه رضایی - متخصص قلب و عروق\nRx:\n۱. Tab Losartan 50mg #30 (روزی یک عدد صبح‌ها)\n۲. Tab Atorvastatin 20mg #30 (روزی یک عدد شب‌ها)\n۳. Tab ASA (Aspirin) 80mg #30 (روزی یک عدد بعد ناهار)`,
-        doctorName: 'دکتر فاطمه رضایی (متخصص قلب و عروق)',
-        patientNationalId: '۴۴۳۰۹۸۲۲۱۱',
-        date: 'امروز',
-        diagnosis: 'کنترل پرفشاری خون و چربی خون دوره‌ای',
-        medications: [
-          {
-            name: 'لوزارتان پتاسیم (Losartan)',
-            dosage: '50 میلی‌گرم',
-            form: 'قرص خط‌دار',
-            quantity: '۳۰ عدد (مصرف یک ماه)',
-            instructions: 'هر روز صبح یک عدد همراه با آب',
-            priceEstimate: 95000,
-            inStock: true,
-            urgency: 'عادی',
-          },
-          {
-            name: 'آتورواستاتین (Atorvastatin)',
-            dosage: '20 میلی‌گرم',
-            form: 'قرص روکش‌دار',
-            quantity: '۳۰ عدد',
-            instructions: 'هر شب یک عدد قبل از خواب',
-            priceEstimate: 120000,
-            inStock: true,
-            urgency: 'عادی',
-          },
-          {
-            name: 'آسپرین (Aspirin Enteric-Coated)',
-            dosage: '80 میلی‌گرم',
-            form: 'قرص انتریک کوتد',
-            quantity: '۳۰ عدد',
-            instructions: 'روزی یک عدد بعد از وعده ناهار',
-            priceEstimate: 40000,
-            inStock: true,
-            urgency: 'عادی',
-          },
-        ],
-        estimatedTotal: 255000,
-        pharmacistAdvice: 'فشار خون خود را هفته‌ای دو نوبت در زمان مشخص ثبت کنید. مصرف آسپرین را با معده پر انجام دهید.',
-        isAuthentic: true,
-      },
-    ];
+    const result = await processPrescriptionImageOcr(imageBase64);
 
-    const chosen = simulatedPrescriptions[Math.floor(Math.random() * simulatedPrescriptions.length)];
-    return res.json({ success: true, data: chosen, engine: 'Smart Medical Vision Engine' });
+    if (!result.ok) {
+      return res.status(result.status || 422).json({
+        success: false,
+        code: result.code || 'OCR_FAILED',
+        error: result.error || 'کیفیت تصویر برای بازخوانی کافی نیست.',
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: result.data,
+      engine: result.engine,
+    });
   } catch (err: any) {
-    console.error('OCR Error:', err);
-    return res.status(500).json({ error: 'خطا در پردازش تصویر نسخه', details: err?.message });
+    console.error('Prescription OCR Route Error:', err?.message);
+    return res.status(500).json({
+      success: false,
+      code: 'OCR_SERVER_ERROR',
+      error: 'خطا در پیش‌پردازش و خوانش تصویر نسخه. لطفاً مجدداً تلاش کنید.',
+    });
   }
 });
 

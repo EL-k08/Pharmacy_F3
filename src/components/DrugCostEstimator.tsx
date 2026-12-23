@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { CartDrugItem, DrugCatalogItem, MedicationItem } from '../types/pharmacy';
 import { TAFT_DRUG_CATALOG } from '../data/phase2Data';
+import { MiniCharacter } from './MiniCharacter';
 
 interface DrugCostEstimatorProps {
   onTransferToPrescription: (medications: MedicationItem[], estimatedTotal: number) => void;
@@ -238,8 +239,8 @@ export const DrugCostEstimator: React.FC<DrugCostEstimatorProps> = ({
             <div className="p-10 text-center text-xs font-bold text-[#7209b7]">در حال استعلام از پایگاه دارویی تفت...</div>
           ) : displayedResults.length === 0 ? (
             <div className="p-8 rounded-2xl bg-[#faf4f8] dark:bg-[#250918] border-2 border-dashed border-[#dfc2d7] dark:border-[#590d22] text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#1f0714] text-[#f72585] flex items-center justify-center mx-auto shadow-xs">
-                <SearchX size={24} />
+              <div className="flex items-center justify-center">
+                <MiniCharacter type="guide" size="md" />
               </div>
               <h4 className="text-sm font-black text-[#38040e] dark:text-white">
                 محصولی در این بخش یافت نشد
@@ -342,11 +343,11 @@ export const DrugCostEstimator: React.FC<DrugCostEstimatorProps> = ({
           {/* Empty Cart State */}
           {cart.length === 0 ? (
             <div className="p-8 rounded-2xl bg-[#faf4f8] dark:bg-[#250918] border-2 border-dashed border-[#dfc2d7] dark:border-[#590d22] text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#1f0714] text-[#7209b7] flex items-center justify-center mx-auto">
-                <ShoppingCart size={24} />
+              <div className="flex items-center justify-center">
+                <MiniCharacter type="capsule" size="md" />
               </div>
               <h4 className="text-sm font-black text-[#38040e] dark:text-white">
-                سبد تخمین نسخه شما خالی است
+                سبد خرید شما خالی است
               </h4>
             </div>
           ) : (

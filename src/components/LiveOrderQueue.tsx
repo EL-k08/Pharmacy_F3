@@ -154,7 +154,7 @@ export const LiveOrderQueue: React.FC<LiveOrderQueueProps> = ({
 
         {/* Queue Table */}
         <div className="bg-white dark:bg-[#1f0714] rounded-3xl border-2 border-[#ecd3e5] dark:border-[#590d22] shadow-xl overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-hidden">
             <table className="w-full text-right text-xs">
               <thead className="bg-[#f7eef7] dark:bg-[#250918] text-[#38040e] dark:text-white font-black border-b border-[#dfc2d7] dark:border-[#590d22]">
                 <tr>

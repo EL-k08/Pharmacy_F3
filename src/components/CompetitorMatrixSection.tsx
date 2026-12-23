@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Scale, Check, X } from 'lucide-react';
 import { COMPETITOR_MATRIX_ROWS } from '../data/phase2Data';
 
@@ -21,36 +21,14 @@ const SCORE_METRICS: ScoreMetric[] = [
  * Standalone Interactive Competitor Matrix & Visual Comparison Bar Chart
  */
 export const CompetitorMatrixSection: React.FC = () => {
-  const [competitorFilter, setCompetitorFilter] = useState<'all' | 'national' | 'traditional'>('all');
-
   return (
     <div className="bg-white dark:bg-[#1f0714] rounded-3xl p-6 sm:p-8 border-2 border-[#ecd3e5] dark:border-[#590d22] space-y-6 text-right animate-fade-in">
-      {/* Header & Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#f3e5f0] dark:border-[#590d22]">
+      {/* Header */}
+      <div className="pb-4 border-b border-[#f3e5f0] dark:border-[#590d22]">
         <h3 className="text-lg sm:text-xl font-black text-[#38040e] dark:text-white flex items-center gap-2">
           <Scale size={20} className="text-[#7209b7]" />
           <span>ماتریس تحلیل رقبا در شهرستان تفت</span>
         </h3>
-
-        <div className="flex gap-1.5 text-xs">
-          {[
-            { id: 'all' as const, label: 'همه' },
-            { id: 'national' as const, label: 'سکوهای کشوری' },
-            { id: 'traditional' as const, label: 'مدل سنتی' },
-          ].map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setCompetitorFilter(f.id)}
-              className={`px-3.5 py-1.5 rounded-xl font-black cursor-pointer transition-all ${
-                competitorFilter === f.id
-                  ? 'bg-[#7209b7] text-white shadow-sm'
-                  : 'bg-[#faf4f8] dark:bg-[#250918] text-[#590d22] dark:text-[#d8b4cc]'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Visual Score Comparison Chart */}
@@ -111,16 +89,10 @@ export const CompetitorMatrixSection: React.FC = () => {
             <tr>
               <th className="p-3.5">معیار ارزیابی</th>
               <th className="p-3.5 bg-[#fdf0f7] dark:bg-[#38040e] text-[#f72585]">نسخه‌یار تفت</th>
-              {(competitorFilter === 'all' || competitorFilter === 'traditional') && (
-                <th className="p-3.5">مدل سنتی تفت</th>
-              )}
-              {(competitorFilter === 'all' || competitorFilter === 'national') && (
-                <>
-                  <th className="p-3.5">تپسی‌دارو</th>
-                  <th className="p-3.5">اسنپ‌دکتر</th>
-                  <th className="p-3.5">پلتفرم‌های پستی</th>
-                </>
-              )}
+              <th className="p-3.5">مدل سنتی تفت</th>
+              <th className="p-3.5">تپسی‌دارو</th>
+              <th className="p-3.5">اسنپ‌دکتر</th>
+              <th className="p-3.5">پلتفرم‌های پستی</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f3e5f0] dark:divide-[#590d22]">
@@ -133,26 +105,20 @@ export const CompetitorMatrixSection: React.FC = () => {
                     {row.noskheYar}
                   </span>
                 </td>
-                {(competitorFilter === 'all' || competitorFilter === 'traditional') && (
-                  <td className="p-3.5 text-[#6e5564] dark:text-[#d8b4cc]">{row.traditionalTaft}</td>
-                )}
-                {(competitorFilter === 'all' || competitorFilter === 'national') && (
-                  <>
-                    <td className="p-3.5 text-rose-700 dark:text-rose-300 font-bold">
-                      <span className="inline-flex items-center gap-1">
-                        <X size={13} className="shrink-0" />
-                        {row.tapsiDaroo}
-                      </span>
-                    </td>
-                    <td className="p-3.5 text-rose-700 dark:text-rose-300 font-bold">
-                      <span className="inline-flex items-center gap-1">
-                        <X size={13} className="shrink-0" />
-                        {row.snappDoctor}
-                      </span>
-                    </td>
-                    <td className="p-3.5 text-amber-800 dark:text-amber-300">{row.postalPharmacies}</td>
-                  </>
-                )}
+                <td className="p-3.5 text-[#6e5564] dark:text-[#d8b4cc]">{row.traditionalTaft}</td>
+                <td className="p-3.5 text-rose-700 dark:text-rose-300 font-bold">
+                  <span className="inline-flex items-center gap-1">
+                    <X size={13} className="shrink-0" />
+                    {row.tapsiDaroo}
+                  </span>
+                </td>
+                <td className="p-3.5 text-rose-700 dark:text-rose-300 font-bold">
+                  <span className="inline-flex items-center gap-1">
+                    <X size={13} className="shrink-0" />
+                    {row.snappDoctor}
+                  </span>
+                </td>
+                <td className="p-3.5 text-amber-800 dark:text-amber-300">{row.postalPharmacies}</td>
               </tr>
             ))}
           </tbody>

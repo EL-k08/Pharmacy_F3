@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Timer,
   RefreshCw,
+  X,
 } from 'lucide-react';
 import { AuthSession, UserRole } from '../types/pharmacy';
 import { TAFT_PHARMACIES } from '../data/taftData';
@@ -31,33 +32,90 @@ const ROLE_OPTIONS: { role: UserRole; label: string; icon: React.ElementType }[]
 ];
 
 const REMEMBER_LOGIN_KEY = 'taft_remember_login';
+const REMEMBERED_ACCOUNTS_KEY = 'taft_remembered_accounts';
 
-function loadSavedCredentials(): {
+interface SavedAccount {
   phoneNumber: string;
   password: string;
   role: UserRole;
   pharmacyId?: string;
-  remember: boolean;
-} {
+}
+
+const normalizeDigitsHelper = (val: string) => {
+  const fa = '۰۱۲۳۴۵۶۷۸۹';
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  return val
+    .replace(/[۰-۹]/g, (d) => String(fa.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String(ar.indexOf(d)));
+};
+
+function loadSavedAccounts(): SavedAccount[] {
+  const list: SavedAccount[] = [];
+  const pushUnique = (entry: SavedAccount) => {
+    const normPhone = normalizeDigitsHelper(entry.phoneNumber.trim());
+    if (!normPhone || !entry.password.trim()) return;
+    if (!list.some((item) => normalizeDigitsHelper(item.phoneNumber.trim()) === normPhone && item.role === entry.role)) {
+      list.push({ ...entry, phoneNumber: normPhone, password: entry.password.trim() });
+    }
+  };
+
   try {
-    const raw = localStorage.getItem(REMEMBER_LOGIN_KEY);
-    if (!raw) return { phoneNumber: '', password: '', role: 'patient', remember: false };
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.phoneNumber === 'string' && typeof parsed.password === 'string') {
-      const savedRole: UserRole =
-        parsed.role === 'pharmacy' || parsed.role === 'admin' ? parsed.role : 'patient';
-      return {
-        phoneNumber: parsed.phoneNumber,
-        password: parsed.password,
-        role: savedRole,
-        pharmacyId: typeof parsed.pharmacyId === 'string' ? parsed.pharmacyId : undefined,
-        remember: true,
-      };
+    const rawList = localStorage.getItem(REMEMBERED_ACCOUNTS_KEY);
+    if (rawList) {
+      const parsed = JSON.parse(rawList);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item.phoneNumber === 'string' && typeof item.password === 'string') {
+            const savedRole: UserRole =
+              item.role === 'pharmacy' || item.role === 'admin' ? item.role : 'patient';
+            pushUnique({
+              phoneNumber: item.phoneNumber,
+              password: item.password,
+              role: savedRole,
+              pharmacyId: typeof item.pharmacyId === 'string' ? item.pharmacyId : undefined,
+            });
+          }
+        }
+      }
     }
   } catch {
     // Ignore storage errors
   }
-  return { phoneNumber: '', password: '', role: 'patient', remember: false };
+
+  // Migrate legacy single saved entry if present
+  try {
+    const raw = localStorage.getItem(REMEMBER_LOGIN_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.phoneNumber === 'string' && typeof parsed.password === 'string') {
+        const savedRole: UserRole =
+          parsed.role === 'pharmacy' || parsed.role === 'admin' ? parsed.role : 'patient';
+        pushUnique({
+          phoneNumber: parsed.phoneNumber,
+          password: parsed.password,
+          role: savedRole,
+          pharmacyId: typeof parsed.pharmacyId === 'string' ? parsed.pharmacyId : undefined,
+        });
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+
+  return list;
+}
+
+function persistSavedAccounts(accounts: SavedAccount[]) {
+  try {
+    localStorage.setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(accounts));
+    if (accounts.length > 0) {
+      localStorage.setItem(REMEMBER_LOGIN_KEY, JSON.stringify(accounts[0]));
+    } else {
+      localStorage.removeItem(REMEMBER_LOGIN_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export const DemoLogin: React.FC<DemoLoginProps> = ({
@@ -65,7 +123,13 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
   onBackToHome,
   lang = 'fa',
 }) => {
-  const initialSaved = loadSavedCredentials();
+  const initialAccounts = loadSavedAccounts();
+  const initialSaved = initialAccounts[0] || {
+    phoneNumber: '',
+    password: '',
+    role: 'patient' as UserRole,
+    pharmacyId: undefined,
+  };
   const [step, setStep] = useState<'credentials' | 'otp'>('credentials');
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialSaved.role);
   const [selectedPharmacyId, setSelectedPharmacyId] = useState<string>(
@@ -74,15 +138,8 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
 
   const [phoneNumber, setPhoneNumber] = useState<string>(initialSaved.phoneNumber);
   const [password, setPassword] = useState<string>(initialSaved.password);
-  const [rememberMe, setRememberMe] = useState<boolean>(initialSaved.remember);
-  const [savedCredentials, setSavedCredentials] = useState<{
-    phoneNumber: string;
-    password: string;
-  } | null>(
-    initialSaved.remember
-      ? { phoneNumber: initialSaved.phoneNumber, password: initialSaved.password }
-      : null
-  );
+  const [rememberMe, setRememberMe] = useState<boolean>(initialAccounts.length > 0);
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>(initialAccounts);
   const [otpCode, setOtpCode] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
@@ -135,12 +192,34 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
     return null;
   };
 
-  const isDirectLoginReady = Boolean(
-    rememberMe &&
-      savedCredentials &&
-      normalizeDigits(phoneNumber.trim()) === normalizeDigits(savedCredentials.phoneNumber.trim()) &&
-      password.trim() === savedCredentials.password.trim()
+  const matchedSavedAccount = savedAccounts.find(
+    (acc) =>
+      normalizeDigitsHelper(acc.phoneNumber) === normalizeDigits(phoneNumber.trim()) &&
+      acc.password === password.trim()
   );
+
+  const isDirectLoginReady = Boolean(matchedSavedAccount);
+
+  const upsertSavedAccount = (entry: SavedAccount) => {
+    const normPhone = normalizeDigits(entry.phoneNumber.trim());
+    const next = [
+      { ...entry, phoneNumber: normPhone, password: entry.password.trim() },
+      ...savedAccounts.filter(
+        (acc) => !(normalizeDigits(acc.phoneNumber) === normPhone && acc.role === entry.role)
+      ),
+    ];
+    setSavedAccounts(next);
+    persistSavedAccounts(next);
+  };
+
+  const removeSavedAccount = (target: SavedAccount) => {
+    const normPhone = normalizeDigits(target.phoneNumber);
+    const next = savedAccounts.filter(
+      (acc) => !(normalizeDigits(acc.phoneNumber) === normPhone && acc.role === target.role)
+    );
+    setSavedAccounts(next);
+    persistSavedAccounts(next);
+  };
 
   const handleDirectLogin = async () => {
     setIsSubmitting(true);
@@ -151,7 +230,7 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
         body: JSON.stringify({
           role: selectedRole,
           pharmacyId: selectedRole === 'pharmacy' ? selectedPharmacyId : undefined,
-          phoneNumber: phoneNumber.trim(),
+          phoneNumber: normalizeDigits(phoneNumber.trim()),
           password: password.trim(),
         }),
       });
@@ -160,15 +239,16 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
         setValidationError(data.error || 'خطا در ورود مستقیم به سامانه.');
         return;
       }
-      localStorage.setItem(
-        REMEMBER_LOGIN_KEY,
-        JSON.stringify({
+      if (rememberMe) {
+        upsertSavedAccount({
           phoneNumber: phoneNumber.trim(),
           password: password.trim(),
           role: selectedRole,
           pharmacyId: selectedRole === 'pharmacy' ? selectedPharmacyId : undefined,
-        })
-      );
+        });
+      } else if (matchedSavedAccount) {
+        removeSavedAccount(matchedSavedAccount);
+      }
       onLoginSuccess(data.session);
     } catch {
       setValidationError('خطا در ارتباط با سرور احراز هویت.');
@@ -212,8 +292,8 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
         return;
       }
 
-      if (!rememberMe) {
-        localStorage.removeItem(REMEMBER_LOGIN_KEY);
+      if (!rememberMe && matchedSavedAccount) {
+        removeSavedAccount(matchedSavedAccount);
       }
 
       setChallengeId(data.challengeId);
@@ -257,17 +337,19 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
       }
 
       if (rememberMe) {
-        const saved = {
+        upsertSavedAccount({
           phoneNumber: phoneNumber.trim(),
           password: password.trim(),
           role: selectedRole,
           pharmacyId: selectedRole === 'pharmacy' ? selectedPharmacyId : undefined,
-        };
-        localStorage.setItem(REMEMBER_LOGIN_KEY, JSON.stringify(saved));
-        setSavedCredentials({ phoneNumber: saved.phoneNumber, password: saved.password });
+        });
       } else {
-        localStorage.removeItem(REMEMBER_LOGIN_KEY);
-        setSavedCredentials(null);
+        removeSavedAccount({
+          phoneNumber: phoneNumber.trim(),
+          password: password.trim(),
+          role: selectedRole,
+          pharmacyId: selectedRole === 'pharmacy' ? selectedPharmacyId : undefined,
+        });
       }
 
       onLoginSuccess(data.session);
@@ -364,6 +446,58 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
               </div>
             )}
 
+            {/* Saved Accounts Quick Select Chips */}
+            {savedAccounts.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-bold text-[#6e5564] dark:text-[#d8b4cc] block">
+                  شماره‌های ذخیره‌شده (ورود مستقیم بدون پیامک):
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {savedAccounts.map((acc) => {
+                    const isSelected =
+                      normalizeDigits(phoneNumber.trim()) === normalizeDigits(acc.phoneNumber) &&
+                      selectedRole === acc.role;
+                    const roleLabel =
+                      acc.role === 'pharmacy' ? 'داروخانه' : acc.role === 'admin' ? 'مدیر' : 'بیمار';
+                    return (
+                      <div
+                        key={`${acc.role}-${acc.phoneNumber}`}
+                        className={`inline-flex items-center gap-1 rounded-xl border text-[11px] font-bold transition-all ${
+                          isSelected
+                            ? 'bg-[#fdf0f7] dark:bg-[#38040e] border-[#f72585] text-[#590d22] dark:text-white'
+                            : 'bg-[#faf4f8] dark:bg-[#250918] border-[#ecd3e5] dark:border-[#590d22] text-[#6e5564] dark:text-[#d8b4cc]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPhoneNumber(acc.phoneNumber);
+                            setPassword(acc.password);
+                            setSelectedRole(acc.role);
+                            if (acc.pharmacyId) setSelectedPharmacyId(acc.pharmacyId);
+                            setRememberMe(true);
+                            setValidationError(null);
+                          }}
+                          className="px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span className="font-mono" dir="ltr">{acc.phoneNumber}</span>
+                          <span className="text-[10px] text-[#7209b7] dark:text-[#f72585]">({roleLabel})</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSavedAccount(acc)}
+                          className="pl-2 pr-0.5 py-1.5 text-stone-400 hover:text-rose-600 cursor-pointer"
+                          title="حذف از ذخیره‌شده‌ها"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Empty Mobile Input */}
             <div>
               <label className="block text-xs font-black text-[#38040e] dark:text-white mb-1.5 flex items-center gap-1.5">
@@ -426,9 +560,8 @@ export const DemoLogin: React.FC<DemoLoginProps> = ({
                 onChange={(e) => {
                   const checked = e.target.checked;
                   setRememberMe(checked);
-                  if (!checked) {
-                    localStorage.removeItem(REMEMBER_LOGIN_KEY);
-                    setSavedCredentials(null);
+                  if (!checked && matchedSavedAccount) {
+                    removeSavedAccount(matchedSavedAccount);
                   }
                 }}
                 className="w-4 h-4 rounded border-[#dfc2d7] accent-[#7209b7] cursor-pointer"

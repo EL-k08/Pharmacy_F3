@@ -1,19 +1,78 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   Calculator, 
   Heart, 
   Accessibility, 
   CheckCircle2, 
-  Sparkles,
-  ArrowLeft,
-  CreditCard,
-  Building,
-  HeartHandshake
+  ArrowRight,
+  Repeat,
 } from 'lucide-react';
+import { MedicineExchange } from './exchange/MedicineExchange';
+import {
+  ExchangeListing,
+  ExchangeMessage,
+  ExchangeRequest,
+} from '../types/exchange';
 
-export const ServicesSection: React.FC = () => {
-  // 3-tab selector: 1: installment, 2: charity, 3: equipment
-  const [activeTab, setActiveTab] = useState<'installment' | 'charity' | 'equipment'>('charity');
+export type ServicesTabId = 'installment' | 'charity' | 'equipment' | 'exchange';
+
+interface ServicesSectionProps {
+  initialTab?: ServicesTabId | null;
+  initialExchangeSubTab?: 'browse' | 'create' | 'mine' | 'messages';
+  onBackToHome?: () => void;
+  enteredFromInteractive?: boolean;
+  onBackToInteractive?: () => void;
+  exchangeListings?: ExchangeListing[];
+  exchangeRequests?: ExchangeRequest[];
+  exchangeMessages?: ExchangeMessage[];
+  currentUserCode?: string;
+  isVerifiedAccount?: boolean;
+  onCreateExchangeListing?: (listing: ExchangeListing) => void;
+  onRequestExchange?: (listing: ExchangeListing, note: string) => void;
+  onSendExchangeMessage?: (msg: ExchangeMessage) => void;
+  onEditExchangeMessage?: (msgId: string, content: string, wasFiltered: boolean) => void;
+  onDeleteExchangeMessage?: (msgId: string) => void;
+  onMarkExchangeMessagesRead?: (listingId: string) => void;
+  onConfirmExchangeStatus?: (listingId: string, actor: 'owner' | 'requester') => void;
+  onReportExchangeListing?: (listingId: string, reason: string) => void;
+  onRequireAuth?: (returnSubTab?: 'browse' | 'create' | 'mine' | 'messages') => void;
+}
+
+export const ServicesSection: React.FC<ServicesSectionProps> = ({
+  initialTab = null,
+  initialExchangeSubTab = 'browse',
+  onBackToHome,
+  enteredFromInteractive = false,
+  onBackToInteractive,
+  exchangeListings = [],
+  exchangeRequests = [],
+  exchangeMessages = [],
+  currentUserCode = '984210',
+  isVerifiedAccount = false,
+  onCreateExchangeListing = () => {},
+  onRequestExchange = () => {},
+  onSendExchangeMessage = () => {},
+  onEditExchangeMessage,
+  onDeleteExchangeMessage,
+  onMarkExchangeMessagesRead,
+  onConfirmExchangeStatus = () => {},
+  onReportExchangeListing = () => {},
+  onRequireAuth,
+}) => {
+  // 4-tab selector: null shows the 4 entry cards first; selecting opens its dedicated view
+  const [activeTab, setActiveTab] = useState<ServicesTabId | null>(initialTab);
+  const [hideBackButton, setHideBackButton] = useState<boolean>(false);
+  const [donationError, setDonationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+    setHideBackButton(false);
+  }, [initialTab]);
+
+  const handleOpenService = (tab: ServicesTabId) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Tab 1: Installment state
   const [loanAmount, setLoanAmount] = useState<number>(3500000);
@@ -37,11 +96,12 @@ export const ServicesSection: React.FC = () => {
   const [reservedItem, setReservedItem] = useState<string | null>(null);
 
   const handleDonationSubmit = () => {
+    setDonationError(null);
     let finalAmount = 0;
     if (selectedDonation === 'custom') {
       finalAmount = parseInt(customDonationInput);
       if (!finalAmount || finalAmount <= 0) {
-        alert('لطفاً مبلغ موردنظر خود را به تومان وارد فرمایید.');
+        setDonationError('لطفاً مبلغ موردنظر خود را به تومان وارد فرمایید.');
         return;
       }
     } else {
@@ -55,92 +115,121 @@ export const ServicesSection: React.FC = () => {
   };
 
   return (
-    <section id="services-section" className="py-14 bg-[#FCF9F5] dark:bg-[#14030d] relative text-right">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section
+      id="services-section"
+      className={`${
+        activeTab === null ? 'py-10 sm:py-14' : 'pt-3 pb-10 sm:pt-4 sm:pb-12'
+      } bg-[#FCF9F5] dark:bg-[#14030d] relative text-right min-h-screen`}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        {/* Minimal Back Button (hidden on listing-created success screen) */}
+        {!hideBackButton && (onBackToHome || activeTab !== null || (enteredFromInteractive && onBackToInteractive)) && (
+          <div className={`${activeTab === null ? 'mb-8' : 'mb-3 sm:mb-4'} flex justify-end`}>
+            <button
+              type="button"
+              onClick={() => {
+                setHideBackButton(false);
+                if (enteredFromInteractive && onBackToInteractive) {
+                  onBackToInteractive();
+                } else if (activeTab !== null) {
+                  setActiveTab(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else if (onBackToHome) {
+                  onBackToHome();
+                }
+              }}
+              className={`${
+                activeTab === null ? 'py-2.5 px-4' : 'py-2 px-3.5'
+              } rounded-xl bg-white dark:bg-[#1f0714] text-xs font-black text-[#590d22] dark:text-[#f72585] border border-[#e0b1cb] dark:border-[#7209b7] flex items-center gap-1.5 hover:border-[#f72585] shadow-xs cursor-pointer transition-colors`}
+            >
+              <ArrowRight size={14} />
+              <span>بازگشت به صفحه قبل</span>
+            </button>
+          </div>
+        )}
         
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-10">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#38040e] dark:text-white">
-            امکانات جامع و مکمل درمانی
-          </h2>
-        </div>
-
-        {/* EXACT 3 TOP TAB CARDS FROM SCREENSHOT 2 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          
-          {/* TAB 1 (Right): سرویس مالی - ۱. پرداخت اقساطی درمان */}
-          <div
-            onClick={() => setActiveTab('installment')}
-            className={`cursor-pointer rounded-3xl p-5 border-2 transition-all duration-300 flex items-center justify-between ${
-              activeTab === 'installment'
-                ? 'bg-white dark:bg-[#1f0714] border-[#f72585] shadow-lg ring-2 ring-[#f72585]/20 scale-[1.01]'
-                : 'bg-white dark:bg-[#1f0714] border-[#ecd3e5] dark:border-[#590d22] hover:border-[#dfc2d7]'
-            }`}
-          >
-            <div>
-              <span className="text-[11px] font-bold text-[#7209b7] dark:text-[#f72585] block">سرویس مالی</span>
-              <h4 className="text-sm sm:text-base font-black text-[#38040e] dark:text-white mt-0.5">
-                ۱. پرداخت اقساطی درمان
-              </h4>
-            </div>
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-              activeTab === 'installment'
-                ? 'bg-[#7209b7] text-white shadow-md'
-                : 'bg-[#faf4f8] dark:bg-[#2b091f] text-[#7209b7] border border-[#ecd3e5] dark:border-[#590d22]'
-            }`}>
-              <Calculator size={22} />
-            </div>
+        {/* Section Header (shown only on the 4-card overview, hidden inside inner service pages) */}
+        {activeTab === null && (
+          <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#38040e] dark:text-white">
+              امکانات جامع و مکمل درمانی
+            </h2>
           </div>
+        )}
 
-          {/* TAB 2 (Center): مسئولیت اجتماعی - ۲. صندوق مهربانی دارویی تفت */}
-          <div
-            onClick={() => setActiveTab('charity')}
-            className={`cursor-pointer rounded-3xl p-5 border-2 transition-all duration-300 flex items-center justify-between ${
-              activeTab === 'charity'
-                ? 'bg-white dark:bg-[#1f0714] border-[#f72585] shadow-lg ring-2 ring-[#f72585]/20 scale-[1.01]'
-                : 'bg-white dark:bg-[#1f0714] border-[#ecd3e5] dark:border-[#590d22] hover:border-[#dfc2d7]'
-            }`}
-          >
-            <div>
-              <span className="text-[11px] font-bold text-[#f72585] block">مسئولیت اجتماعی</span>
-              <h4 className="text-sm sm:text-base font-black text-[#38040e] dark:text-white mt-0.5">
-                ۲. صندوق مهربانی دارویی تفت
-              </h4>
-            </div>
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-              activeTab === 'charity'
-                ? 'bg-[#f72585] text-white shadow-md shadow-[#f72585]/30'
-                : 'bg-[#fff0f5] dark:bg-[#2b091f] text-[#f72585] border border-[#ecd3e5] dark:border-[#590d22]'
-            }`}>
-              <Heart size={22} className="fill-current" />
-            </div>
+        {/* 4 ENTRY CARDS (Displayed initially before opening any dedicated service page) */}
+        {activeTab === null && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 max-w-4xl mx-auto mb-8">
+            {/* CARD 1: سرویس مالی - ۱. پرداخت اقساطی درمان */}
+            <button
+              type="button"
+              onClick={() => handleOpenService('installment')}
+              className="group cursor-pointer rounded-3xl p-7 border-2 border-[#ecd3e5] dark:border-[#590d22] bg-white dark:bg-[#1f0714] hover:border-[#7209b7] hover:shadow-xl transition-all duration-300 flex items-center justify-between text-right"
+            >
+              <div>
+                <span className="text-xs font-bold text-[#7209b7] dark:text-[#f72585] block">سرویس مالی</span>
+                <h4 className="text-base sm:text-lg font-black text-[#38040e] dark:text-white mt-1 group-hover:text-[#7209b7] dark:group-hover:text-[#f72585] transition-colors">
+                  ۱. پرداخت اقساطی درمان
+                </h4>
+              </div>
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 bg-[#faf4f8] dark:bg-[#2b091f] text-[#7209b7] border border-[#ecd3e5] dark:border-[#590d22] group-hover:bg-[#7209b7] group-hover:text-white transition-all shadow-sm">
+                <Calculator size={26} />
+              </div>
+            </button>
+
+            {/* CARD 2: مسئولیت اجتماعی - ۲. صندوق مهربانی دارویی تفت */}
+            <button
+              type="button"
+              onClick={() => handleOpenService('charity')}
+              className="group cursor-pointer rounded-3xl p-7 border-2 border-[#ecd3e5] dark:border-[#590d22] bg-white dark:bg-[#1f0714] hover:border-[#f72585] hover:shadow-xl transition-all duration-300 flex items-center justify-between text-right"
+            >
+              <div>
+                <span className="text-xs font-bold text-[#f72585] block">مسئولیت اجتماعی</span>
+                <h4 className="text-base sm:text-lg font-black text-[#38040e] dark:text-white mt-1 group-hover:text-[#f72585] transition-colors">
+                  ۲. صندوق مهربانی دارویی تفت
+                </h4>
+              </div>
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 bg-[#fff0f5] dark:bg-[#2b091f] text-[#f72585] border border-[#ecd3e5] dark:border-[#590d22] group-hover:bg-[#f72585] group-hover:text-white transition-all shadow-sm">
+                <Heart size={26} className="fill-current" />
+              </div>
+            </button>
+
+            {/* CARD 3: تجهیزات درمانی - ۳. اجاره و خرید تجهیزات */}
+            <button
+              type="button"
+              onClick={() => handleOpenService('equipment')}
+              className="group cursor-pointer rounded-3xl p-7 border-2 border-[#ecd3e5] dark:border-[#590d22] bg-white dark:bg-[#1f0714] hover:border-emerald-500 hover:shadow-xl transition-all duration-300 flex items-center justify-between text-right"
+            >
+              <div>
+                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 block">تجهیزات درمانی</span>
+                <h4 className="text-base sm:text-lg font-black text-[#38040e] dark:text-white mt-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                  ۳. اجاره و خرید تجهیزات
+                </h4>
+              </div>
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 bg-emerald-50 dark:bg-[#2b091f] text-emerald-600 border border-emerald-200 dark:border-[#590d22] group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-sm">
+                <Accessibility size={26} />
+              </div>
+            </button>
+
+            {/* CARD 4: تبادل امن - ۴. تبادل دارو و محصولات سلامت */}
+            <button
+              type="button"
+              onClick={() => handleOpenService('exchange')}
+              className="group cursor-pointer rounded-3xl p-7 border-2 border-[#ecd3e5] dark:border-[#590d22] bg-white dark:bg-[#1f0714] hover:border-amber-500 hover:shadow-xl transition-all duration-300 flex items-center justify-between text-right"
+            >
+              <div>
+                <span className="text-xs font-bold text-amber-600 dark:text-amber-400 block">همیاری و صرفه‌جویی</span>
+                <h4 className="text-base sm:text-lg font-black text-[#38040e] dark:text-white mt-1 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                  ۴. تبادل دارو و محصولات سلامت
+                </h4>
+              </div>
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 bg-amber-50 dark:bg-[#2b091f] text-amber-600 border border-amber-200 dark:border-[#590d22] group-hover:bg-gradient-to-tr group-hover:from-[#7209b7] group-hover:to-[#f72585] group-hover:text-white transition-all shadow-sm">
+                <Repeat size={26} />
+              </div>
+            </button>
           </div>
-
-          {/* TAB 3 (Left): تجهیزات درمانی - ۳. اجاره و خرید تجهیزات */}
-          <div
-            onClick={() => setActiveTab('equipment')}
-            className={`cursor-pointer rounded-3xl p-5 border-2 transition-all duration-300 flex items-center justify-between ${
-              activeTab === 'equipment'
-                ? 'bg-white dark:bg-[#1f0714] border-[#f72585] shadow-lg ring-2 ring-[#f72585]/20 scale-[1.01]'
-                : 'bg-white dark:bg-[#1f0714] border-[#ecd3e5] dark:border-[#590d22] hover:border-[#dfc2d7]'
-            }`}
-          >
-            <div>
-              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 block">تجهیزات درمانی</span>
-              <h4 className="text-sm sm:text-base font-black text-[#38040e] dark:text-white mt-0.5">
-                ۳. اجاره و خرید تجهیزات
-              </h4>
-            </div>
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-              activeTab === 'equipment'
-                ? 'bg-emerald-600 text-white shadow-md'
-                : 'bg-emerald-50 dark:bg-[#2b091f] text-emerald-600 border border-emerald-200 dark:border-[#590d22]'
-            }`}>
-              <Accessibility size={22} />
-            </div>
-          </div>
-
-        </div>
+        )}
 
         {/* ============================================================== */}
         {/* TAB 2 VIEW: EXACT MATCH FOR USER SCREENSHOT 2 (صندوق مهربانی) */}
@@ -266,6 +355,12 @@ export const ServicesSection: React.FC = () => {
                   <Heart size={18} className="fill-current text-white" />
                   <span>پرداخت آنلاین و مشارکت در صندوق مهربانی</span>
                 </button>
+
+                {donationError && (
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-700 rounded-2xl text-xs font-bold text-rose-800 dark:text-rose-200 animate-fade-in">
+                    {donationError}
+                  </div>
+                )}
 
                 {donationSuccess && (
                   <div className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 rounded-2xl text-xs font-bold text-emerald-800 dark:text-emerald-300 animate-fade-in flex items-center gap-2">
@@ -636,6 +731,32 @@ export const ServicesSection: React.FC = () => {
 
             </div>
 
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 4 VIEW: MEDICINE & HEALTH PRODUCTS EXCHANGE HUB            */}
+        {/* ============================================================== */}
+        {activeTab === 'exchange' && (
+          <div className="animate-fade-in">
+            <MedicineExchange
+              listings={exchangeListings}
+              requests={exchangeRequests}
+              messages={exchangeMessages}
+              currentUserCode={currentUserCode}
+              isVerifiedAccount={isVerifiedAccount}
+              initialSubTab={initialExchangeSubTab}
+              onCreateListing={onCreateExchangeListing}
+              onRequestExchange={onRequestExchange}
+              onSendMessage={onSendExchangeMessage}
+              onEditMessage={onEditExchangeMessage}
+              onDeleteMessage={onDeleteExchangeMessage}
+              onMarkMessagesRead={onMarkExchangeMessagesRead}
+              onConfirmStatus={onConfirmExchangeStatus}
+              onReportListing={onReportExchangeListing}
+              onRequireAuth={onRequireAuth}
+              onSuccessViewChange={setHideBackButton}
+            />
           </div>
         )}
 

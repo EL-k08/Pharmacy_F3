@@ -102,6 +102,54 @@ body {
   animation: validationShakeFlash 0.58s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
+/* Miniature character subtle animations */
+@keyframes mcBob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes mcBlink {
+  0%, 92%, 100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes mcWave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+.mc-bob {
+  animation: mcBob 3.4s ease-in-out infinite;
+}
+
+.mc-blink {
+  animation: mcBlink 4.6s ease-in-out infinite;
+}
+
+.mc-wave {
+  animation: mcWave 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-bob,
+  .mc-blink,
+  .mc-wave {
+    animation: none;
+  }
+}
+
 /* Custom scrollbar for sleek medical feel */
 ::-webkit-scrollbar {
   width: 8px;
@@ -115,5 +163,29 @@ body {
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
+  background: #7209b7;
+}
+
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #d8b4cc transparent;
+}
+.thin-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 0px;
+}
+.thin-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: #d8b4cc;
+  border-radius: 9999px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #7209b7;
 }

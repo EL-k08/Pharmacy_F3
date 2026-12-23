@@ -1,18 +1,27 @@
 import React from 'react';
-import { 
-  FileText, 
-  Send, 
-  Calculator, 
-  HeartHandshake, 
-  Accessibility, 
-  MapPin, 
-  Phone, 
-  Mail, 
+import {
+  MapPin,
+  Phone,
+  Mail,
   ExternalLink,
   ChevronLeft
 } from 'lucide-react';
+import { InteractiveTabId } from './InteractiveHub';
+import { PrescriptionType } from '../types/pharmacy';
+import { ServicesTabId } from './ServicesSection';
+import { DossierTabId } from './DigitalDossierHub';
 
-export const Footer: React.FC = () => {
+interface FooterProps {
+  onNavigateInteractive?: (tab: InteractiveTabId, rxMode?: PrescriptionType) => void;
+  onNavigateServices?: (tab: ServicesTabId) => void;
+  onNavigateDossier?: (tab: DossierTabId) => void;
+}
+
+export const Footer: React.FC<FooterProps> = ({
+  onNavigateInteractive,
+  onNavigateServices,
+  onNavigateDossier,
+}) => {
   return (
     <footer className="bg-gradient-to-b from-[#38040e] to-[#220108] text-[#f7eef7] pt-16 pb-8 border-t-2 border-[#590d22]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -51,40 +60,64 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs text-[#ebd3e5]">
               <li>
-                <a href="#core-rx" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateInteractive?.('prescription', 'electronic_code')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  ثبت نسخه با کد رهگیری
-                </a>
+                  <span>ثبت نسخه با کد رهگیری</span>
+                </button>
               </li>
               <li>
-                <a href="#live-tracking" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateInteractive?.('tracking')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  داشبورد زنده پایش بدون صف
-                </a>
+                  <span>داشبورد زنده پایش بدون صف</span>
+                </button>
               </li>
               <li>
-                <a href="#order-queue" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateInteractive?.('queue')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  صف مانیتورینگ سفارش‌ها (محرمانه)
-                </a>
+                  <span>صف مانیتورینگ سفارش‌ها (محرمانه)</span>
+                </button>
               </li>
               <li>
-                <a href="#installments" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateServices?.('installment')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  ماشین‌حساب اقساط درمان
-                </a>
+                  <span>ماشین‌حساب اقساط درمان</span>
+                </button>
               </li>
               <li>
-                <a href="#charity" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateServices?.('charity')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  صندوق خیریه دارویی تفت
-                </a>
+                  <span>صندوق خیریه دارویی تفت</span>
+                </button>
               </li>
               <li>
-                <a href="#equipment" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateServices?.('equipment')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  اجاره دستگاه اکسیژن و تخت
-                </a>
+                  <span>اجاره دستگاه اکسیژن و تخت</span>
+                </button>
               </li>
             </ul>
           </div>
@@ -96,32 +129,44 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs text-[#ebd3e5]">
               <li>
-                <a href="#dossier" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateDossier?.('questions')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  ۸ سؤال ایده بالغ
-                </a>
+                  <span>۸ سؤال ایده بالغ</span>
+                </button>
               </li>
               <li>
-                <a href="#dossier" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateDossier?.('bmc')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  بوم مدل کسب‌وکار (BMC)
-                </a>
+                  <span>بوم مدل کسب‌وکار (BMC)</span>
+                </button>
               </li>
               <li>
-                <a href="#dossier" className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors">
+                <button
+                  type="button"
+                  onClick={() => onNavigateDossier?.('funnel')}
+                  className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors cursor-pointer text-right"
+                >
                   <ChevronLeft size={13} className="text-[#f72585]" />
-                  قیف فروش و تبدیل کاربر
-                </a>
+                  <span>قیف فروش و تبدیل کاربر</span>
+                </button>
               </li>
               <li>
-                <a 
-                  href="https://yazd-ec-project.vercel.app/#sec-overview" 
-                  target="_blank" 
+                <a
+                  href="https://yazd-ec-project.vercel.app/#sec-overview"
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-[#f72585] flex items-center gap-1.5 transition-colors text-amber-300"
                 >
                   <ExternalLink size={12} />
-                  پورتال پروژه دانشگاه یزد
+                  <span>پورتال پروژه دانشگاه یزد</span>
                 </a>
               </li>
             </ul>

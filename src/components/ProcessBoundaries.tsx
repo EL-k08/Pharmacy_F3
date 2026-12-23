@@ -1,388 +1,477 @@
 import React, { useState } from 'react';
-import { 
-  Users, 
-  Cpu, 
-  Store, 
-  ShieldCheck, 
-  ArrowDown, 
-  ArrowLeft, 
-  Sparkles, 
-  CheckCircle2, 
-  Layers, 
-  Clock, 
-  Lock, 
-  Activity,
-  Workflow,
+import {
+  Users,
+  Cpu,
+  Store,
   Server,
-  Zap,
+  ArrowLeft,
+  ChevronDown,
   Split,
-  Eye,
-  ScanLine
+  Workflow,
+  FilePlus2,
+  Activity,
+  ShieldCheck,
+  PackageCheck,
+  Clock,
+  CreditCard,
+  SearchCheck,
+  Bell,
+  HeartHandshake,
+  Database,
+  AlertCircle,
+  MapPin,
+  Timer,
+  Wallet,
+  CheckCircle2,
+  ScanLine,
 } from 'lucide-react';
+
+interface ResponsibilityItem {
+  title: string;
+  summary: string;
+  kpi: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+}
 
 interface TierData {
   id: string;
   level: string;
+  shortTitle: string;
   title: string;
-  subtitle: string;
-  icon: any;
-  iconColor: string;
-  badgeBg: string;
-  borderClass: string;
-  bgLight: string;
-  bgDark: string;
-  boundaryLine: {
-    name: string;
-    description: string;
-    role: string;
-  };
-  responsibilities: {
-    title: string;
-    desc: string;
-    kpi: string;
-  }[];
-  taftAdvantage: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+  accentHex: string;
+  boundaryName: string;
+  responsibilities: ResponsibilityItem[];
 }
 
 const TIERS: TierData[] = [
   {
     id: 'patient_layer',
     level: 'سطح ۱',
-    title: 'لایه تعاملات خط مقدم بیمار',
-    subtitle: 'نقاط تماس دیجیتال و فیزیکی بیمار بدون ایجاد اصطکاک و صف',
+    shortTitle: 'بیمار',
+    title: 'تعامل بیمار',
     icon: Users,
-    iconColor: '#f72585',
-    badgeBg: 'bg-[#f72585]',
-    borderClass: 'border-[#f72585]',
-    bgLight: 'bg-[#fff5f9]',
-    bgDark: 'dark:bg-[#2b091f]/60',
-    boundaryLine: {
-      name: 'خط تعامل (Line of Interaction)',
-      description: 'مرز مستقیم بین تجربه بیمار و واسطه هوشمند؛ تفکیک ارتباط دیجیتال از حضور فیزیکی در داروخانه',
-      role: 'حذف کامل نیاز به ایستادن در صف و استعلام تلفنی حضوری',
-    },
+    accentHex: '#f72585',
+    boundaryName: 'خط تعامل (دیجیتال تا تحویل حضوری)',
     responsibilities: [
       {
-        title: 'ثبت و بارگذاری نسخه (PWA)',
-        desc: 'ثبت کد رهگیری نسخه الکترونیک یا تصویر نسخه کاغذی توسط بیمار یا همراه از منزل یا مطب',
-        kpi: 'زمان ثبت کمتر از ۹۰ ثانیه',
+        title: 'ثبت آنلاین نسخه',
+        summary: 'ثبت کد رهگیری یا تصویر نسخه از خانه یا مطب.',
+        kpi: 'کمتر از ۹۰ ثانیه',
+        icon: FilePlus2,
       },
       {
-        title: 'داشبورد زنده پایش نوبت بدون صف',
-        desc: 'رهگیری گام‌به‌گام و ۶ مرحله‌ای آماده‌سازی نسخه با تایمر زنده و هشدارهای پیامکی',
-        kpi: 'دقت وضعیت‌دهی ۱۰۰٪ لحظه‌ای',
+        title: 'پایش زنده نوبت',
+        summary: 'مشاهده وضعیت ۶ مرحله‌ای آماده‌سازی بدون صف.',
+        kpi: 'لحظه‌ای ۱۰۰٪',
+        icon: Activity,
       },
       {
-        title: 'شناسه سلامت اختصاصی عددی',
-        desc: 'حفظ حریم خصوصی کامل بیمار با کد عددی (عدم فراخوانی نام بیمار یا نام دارو در داروخانه)',
-        kpi: 'محرمانگی کامل اطلاعات سلامت',
+        title: 'کد عددی محرمانه',
+        summary: 'تحویل با شناسه عددی بدون خواندن نام بیمار.',
+        kpi: 'حریم خصوصی کامل',
+        icon: ShieldCheck,
       },
       {
-        title: 'باجه تحویل اکسپرس ۲ دقیقه‌ای',
-        desc: 'مراجعه مستقیم به باجه شماره ۲ داروخانه تفت و تحویل بسته مهروموم‌شده صرفاً با اعلام کد',
-        kpi: 'تحویل در کمتر از ۲ دقیقه',
+        title: 'باجه تحویل اکسپرس',
+        summary: 'دریافت مستقیم بسته آماده از باجه شماره ۲.',
+        kpi: 'زیر ۲ دقیقه',
+        icon: PackageCheck,
       },
     ],
-    taftAdvantage: 'رفع کامل معطلی ۴۵ دقیقه‌ای عصرها در خیابان ساحلی و بلوار بهشتی تفت.',
   },
   {
     id: 'platform_layer',
     level: 'سطح ۲',
-    title: 'لایه پلتفرم و اتوماسیون هوشمند',
-    subtitle: 'موتور پردازش، راستی‌آزمایی برخط، هوش مصنوعی و توازن تقاضا',
+    shortTitle: 'پلتفرم هوشمند',
+    title: 'پردازش و اتوماسیون',
     icon: Cpu,
-    iconColor: '#7209b7',
-    badgeBg: 'bg-[#7209b7]',
-    borderClass: 'border-[#7209b7]',
-    bgLight: 'bg-[#faf0ff]',
-    bgDark: 'dark:bg-[#1f0a2e]/60',
-    boundaryLine: {
-      name: 'خط شفافیت و نظارت (Line of Visibility)',
-      description: 'مرز میان اطلاعات قابل رویت برای بیمار (پیش‌فاکتور، وضعیت) و فرآیندهای فنی داخلی پلتفرم',
-      role: 'ایجاد شفافیت ۱۰۰٪ در قیمت و اقلام پیش از خروج بیمار از خانه',
-    },
+    accentHex: '#7209b7',
+    boundaryName: 'خط شفافیت (پیش‌فاکتور پیش از مراجعه)',
     responsibilities: [
       {
-        title: 'موتور هوش مصنوعی OCR پزشکی',
-        desc: 'استخراج هوشمند اقلام دارویی از تصویر نسخه، تشخیص دوز و تبدیل فوری به داده ساخت‌یافته',
-        kpi: 'دقت بازخوانی دست‌خط بالای ۹۶٪',
+        title: 'بازخوانی هوشمند نسخه',
+        summary: 'استخراج خودکار اقلام و دوز داروها از تصویر.',
+        kpi: 'دقت بالای ۹۶٪',
+        icon: ScanLine,
       },
       {
-        title: 'تریاژ و توازن هوشمند بار کاری',
-        desc: 'ارسال نسخه به داروخانه منتخب کاربر و مدیریت توازن صف میان ۴ داروخانه فعال تفت',
-        kpi: 'جلوگیری از انباشت بیش از حد نسخه',
+        title: 'توزیع بار میان داروخانه‌ها',
+        summary: 'تعادل‌سازی صف میان ۴ داروخانه فعال تفت.',
+        kpi: 'کاهش انباشت صف',
+        icon: Workflow,
       },
       {
-        title: 'سرویس مالی اقساط (BNPL سلامت)',
-        desc: 'محاسبه سهم بیمه و تسهیلات اقساطی ۲ تا ۱۲ ماهه بدون ضامن جهت رفاه بیماران مزمن تفت',
-        kpi: 'صدور مصوبه اقساط در کمتر از ۳ دقیقه',
+        title: 'محاسبه اقساط سلامت',
+        summary: 'برآورد سهم بیمه و تقسیط ۲ تا ۱۲ ماهه بدون ضامن.',
+        kpi: 'تأیید زیر ۳ دقیقه',
+        icon: CreditCard,
       },
       {
-        title: 'سامانه اطلاع‌رسانی پیامکی خودکار',
-        desc: 'ارسال خودکار پیامک حاوی بارکد تحویل، مبلغ نهایی و نام داروخانه به تلفن همراه بیمار',
-        kpi: 'نرخ تحویل پیامک ۹۹.۸٪',
+        title: 'اطلاع‌رسانی پیامکی',
+        summary: 'ارسال خودکار کد تحویل و مبلغ نهایی به بیمار.',
+        kpi: 'تحویل ۹۹.۸٪',
+        icon: Bell,
       },
     ],
-    taftAdvantage: 'ایجاد زیرساخت پردازشی ابری بدون نیاز به هزینه سرور برای داروخانه‌های بومی تفت.',
   },
   {
     id: 'pharmacy_layer',
     level: 'سطح ۳',
-    title: 'لایه عملیات داروخانه‌های شبکه تفت',
-    subtitle: 'تریاژ تخصصی داروساز، کنترل تداخلات، انبارگردانی و چیدمان محرمانه',
+    shortTitle: 'عملیات داروخانه',
+    title: 'شبکه داروخانه‌های تفت',
     icon: Store,
-    iconColor: '#590d22',
-    badgeBg: 'bg-[#590d22]',
-    borderClass: 'border-[#590d22]',
-    bgLight: 'bg-[#fff0f4]',
-    bgDark: 'dark:bg-[#250918]/60',
-    boundaryLine: {
-      name: 'خط تعاملات داخلی داروخانه (Line of Internal Interaction)',
-      description: 'مرز میان تریاژ بالینی دکتر داروساز و امور انبارگردانی فیزیکی قفسه‌ها',
-      role: 'جداسازی نسخه‌پیچی متمرکز از استرس شلوغی باجه‌های پیشخوان',
-    },
+    accentHex: '#590d22',
+    boundaryName: 'خط داخلی داروخانه (بالینی تا انبار)',
     responsibilities: [
       {
-        title: 'تأیید بالینی دکتر داروساز',
-        desc: 'بررسی علمی نسخه توسط داروسازان مجرب (دکتر حسینی بیوکی، محمودی، دهقانی، دوانی)',
-        kpi: 'کنترل دوز و تداخلات دارویی',
+        title: 'تأیید دکتر داروساز',
+        summary: 'بررسی علمی دوز و تداخلات دارویی پیش از بسته‌بندی.',
+        kpi: 'کنترل بالینی ۱۰۰٪',
+        icon: SearchCheck,
       },
       {
-        title: 'رزرو قطعی و کنترل انبار محلی',
-        desc: 'کسر سیستمی اقلام از موجودی انبار داروخانه و آماده‌سازی فوری قبل از حضور بیمار',
-        kpi: 'به صفر رساندن کسری دارویی در باجه',
+        title: 'رزرو انبار محلی',
+        summary: 'کسر سیستمی اقلام پیش از خروج بیمار از منزل.',
+        kpi: 'کسری صفر در باجه',
+        icon: Database,
       },
       {
-        title: 'بسته‌بندی محرمانه با برچسب کد',
-        desc: 'قرار دادن داروها در بسته‌بندی پلمپ‌شده با برچسب شناسه عددی جهت حفظ کرامت بیمار',
-        kpi: 'چیدمان استاندارد و محرمانه',
+        title: 'بسته‌بندی با برچسب کد',
+        summary: 'قرار دادن داروها در پاکت پلمپ‌شده با شناسه عددی.',
+        kpi: 'تحویل محرمانه',
+        icon: PackageCheck,
       },
       {
-        title: 'باجه اختصاصی تحویل نسخه‌یار',
-        desc: 'استقرار پیشخوان مجزا در ورودی داروخانه برای تحویل سریع بدون نیاز به نوبت‌گیری سنتی',
-        kpi: 'تحویل زیر ۲ دقیقه با پایش نهایی',
+        title: 'باجه مجزای تحویل',
+        summary: 'جداکردن تحویل سریع از صف مراجعه سنتی.',
+        kpi: 'کاهش ۶۵٪ فشار باجه',
+        icon: Timer,
       },
     ],
-    taftAdvantage: 'کاهش ۶۵ درصدی استرس پرسنل داروخانه و توزیع یکنواخت سفارشات در طول شیفت کاری.',
   },
   {
     id: 'infra_layer',
     level: 'سطح ۴',
-    title: 'لایه زیرساخت، رگولاتوری و حامیان',
-    subtitle: 'سازمان‌های بیمه‌گر، درگاه‌های بانکی، تیتک و صندوق نیکوکاری تفت',
+    shortTitle: 'زیرساخت و بیمه',
+    title: 'رگولاتوری و حامیان',
     icon: Server,
-    iconColor: '#2b8a3e',
-    badgeBg: 'bg-[#2b8a3e]',
-    borderClass: 'border-[#2b8a3e]',
-    bgLight: 'bg-[#f0fbf3]',
-    bgDark: 'dark:bg-[#0c2514]/60',
-    boundaryLine: {
-      name: 'مرز حقوقی و حاکمیتی (Line of Governance & Compliance)',
-      description: 'انطباق کامل با دستورالعمل‌های سازمان غذا و دارو، قوانین نظام پزشکی و پروتکل‌های بانکی',
-      role: 'تضمین اصالت داروها، پوشش بیمه‌ای رسمی و حمایت از نیازمندان',
-    },
+    accentHex: '#2b8a3e',
+    boundaryName: 'خط انطباق (اصالت، بیمه و پرداخت)',
     responsibilities: [
       {
-        title: 'سامانه استعلام کشوری تیتک و بیمه',
-        desc: 'ارتباط امن وب‌سرویسی با سامانه‌های بیمه سلامت، تأمین اجتماعی و رهگیری اصالت دارو',
-        kpi: 'آپ‌تایم ۹۹.۹٪ اتصال سیستمی',
+        title: 'اتصال تیتک و بیمه',
+        summary: 'استعلام برخط اصالت دارو و پوشش بیمه‌های پایه.',
+        kpi: 'پایداری ۹۹.۹٪',
+        icon: ShieldCheck,
       },
       {
-        title: 'شبکه پرداخت بانکی شتاب و شاپرک',
-        desc: 'تسویه مالی آنی، صدور شناسه واریز و اتصال درگاه‌های بانکی عضو شتاب',
-        kpi: 'امنیت ۱۰۰٪ تراکنش‌های مالی',
+        title: 'درگاه پرداخت امن',
+        summary: 'تسویه شفاف بانکی با رسید دیجیتال آنی.',
+        kpi: 'تراکنش امن شاپرک',
+        icon: Wallet,
       },
       {
-        title: 'صندوق مهربانی و نیکوکاری دارویی تفت',
-        desc: 'تخصیص کمک‌های خیرین و پوشش فرانشیز بیماران کم‌بضاعت و سالمندان بی‌بضاعت منطقه',
-        kpi: 'پوشش فرانشیز ۱۰۰ درصدی نیازمندان',
+        title: 'صندوق مهربانی تفت',
+        summary: 'پوشش فرانشیز بیماران نیازمند با مشارکت خیرین.',
+        kpi: 'حمایت ۱۰۰٪ مشمولان',
+        icon: HeartHandshake,
       },
       {
-        title: 'زیرساخت ابری بومی یزد/تفت',
-        desc: 'سرورهای میزبانی اختصاصی با تأخیر شبکه زیر ۱۰ میلی‌ثانیه برای تمام شعب شهرستان تفت',
-        kpi: 'سرعت پاسخ کمتر از ۳۰۰ میلی‌ثانیه',
+        title: 'میزبانی بومی استان',
+        summary: 'پاسخ‌دهی سریع داخلی با تأخیر شبکه حداقلی.',
+        kpi: 'زیر ۳۰۰ میلی‌ثانیه',
+        icon: Activity,
       },
     ],
-    taftAdvantage: 'بومی‌سازی کامل داده‌ها در استان یزد و استقلال کامل از اختلالات اینترنت بین‌الملل.',
   },
 ];
 
+interface FlowStep {
+  label: string;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
+}
+
+const FLOW_MODES: Record<
+  'traditional' | 'noskheyar',
+  {
+    title: string;
+    outcome: string;
+    steps: FlowStep[];
+  }
+> = {
+  traditional: {
+    title: 'روال سنتی',
+    outcome: 'میانگین ۴۵ دقیقه انتظار',
+    steps: [
+      { label: 'مراجعه بی‌اطلاع', icon: MapPin },
+      { label: 'صف طولانی باجه', icon: Clock },
+      { label: 'تحویل کاغذی نسخه', icon: FilePlus2 },
+      { label: 'ریسک کسری دارو', icon: AlertCircle },
+      { label: 'پرداخت ناگهانی', icon: Wallet },
+    ],
+  },
+  noskheyar: {
+    title: 'نسخه‌یار تفت',
+    outcome: 'تحویل در کمتر از ۲ دقیقه',
+    steps: [
+      { label: 'ثبت از منزل', icon: FilePlus2 },
+      { label: 'استعلام موجودی', icon: SearchCheck },
+      { label: 'پیش‌فاکتور شفاف', icon: CreditCard },
+      { label: 'چیدمان باجه ۲', icon: PackageCheck },
+      { label: 'تحویل با کد', icon: CheckCircle2 },
+    ],
+  },
+};
+
 export const ProcessBoundaries: React.FC = () => {
-  const [activeTierId, setActiveTierId] = useState<string>('patient_layer');
-  const activeTier = TIERS.find(t => t.id === activeTierId) || TIERS[0];
+  const [activeTierId, setActiveTierId] = useState<string>(TIERS[0].id);
+  const [expandedIdx, setExpandedIdx] = useState<number>(0);
+  const [flowMode, setFlowMode] = useState<'traditional' | 'noskheyar'>('noskheyar');
+
+  const activeTier = TIERS.find((t) => t.id === activeTierId) || TIERS[0];
+  const ActiveIcon = activeTier.icon;
+  const activeFlow = FLOW_MODES[flowMode];
+
+  const handleSelectTier = (tierId: string) => {
+    setActiveTierId(tierId);
+    setExpandedIdx(0);
+  };
 
   return (
-    <div className="bg-white dark:bg-[#1f0714] rounded-[32px] border-2 border-[#ecd3e5] dark:border-[#590d22] p-6 sm:p-8 lg:p-10 shadow-sm text-right space-y-8 animate-fade-in">
-      
-      {/* Title */}
-      <div className="border-b border-[#f3e5f0] dark:border-[#590d22] pb-4 flex items-center justify-between gap-4">
-        <h3 className="text-lg sm:text-xl font-black text-[#38040e] dark:text-white">
-          مرزبندی فرایندها و خطوط تعاملی پلتفرم داروتفت
-        </h3>
-
-        <div className="shrink-0 flex items-center gap-2 bg-[#fdf0f7] dark:bg-[#38040e] px-3.5 py-2 rounded-2xl border border-[#ecd3e5] dark:border-[#7209b7]">
-          <Workflow size={16} className="text-[#f72585]" />
-          <span className="text-xs font-black text-[#590d22] dark:text-[#f72585]">
-            ۴ سطح عملیاتی
-          </span>
+    <div className="bg-white dark:bg-[#1f0714] rounded-3xl border border-[#ecd3e5] dark:border-[#590d22] p-5 sm:p-7 text-right space-y-6">
+      {/* Compact Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#f3e5f0] dark:border-[#590d22]">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-[#faf4f8] dark:bg-[#2b091f] text-[#7209b7] dark:text-[#f72585] flex items-center justify-center shrink-0">
+            <Workflow size={20} />
+          </div>
+          <h3 className="text-lg sm:text-xl font-black text-[#38040e] dark:text-white">
+            مرزبندی فرایندها
+          </h3>
         </div>
+        <span className="text-xs font-bold text-[#6e5564] dark:text-[#d8b4cc] tabular-nums">
+          ۴ سطح عملیاتی
+        </span>
       </div>
 
-      {/* 4 Interactive Tier Buttons */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {TIERS.map((tier) => {
+      {/* Interactive 4-Tier Visual Stack with Flow Arrows */}
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
+        {TIERS.map((tier, idx) => {
           const isSelected = activeTierId === tier.id;
           const TierIcon = tier.icon;
-
           return (
-            <button
-              key={tier.id}
-              onClick={() => setActiveTierId(tier.id)}
-              className={`p-4 rounded-2xl text-right transition-all border-2 flex flex-col justify-between cursor-pointer ${
-                isSelected
-                  ? 'bg-gradient-to-tr from-[#590d22] to-[#7209b7] text-white border-transparent shadow-lg shadow-[#7209b7]/25 scale-[1.02]'
-                  : 'bg-[#faf4f8] dark:bg-[#2b091f]/60 text-[#2b091f] dark:text-[#d8b4cc] border-[#ecd3e5] dark:border-[#590d22] hover:bg-white dark:hover:bg-[#38040e]'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-[#f3e5f0] dark:bg-[#38040e] text-[#7209b7] dark:text-[#f72585]'
-                }`}>
-                  {tier.level}
-                </span>
-                <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                  isSelected ? 'bg-white text-[#7209b7]' : 'bg-white dark:bg-[#1f0714] text-inherit shadow-2xs'
-                }`}>
-                  <TierIcon size={16} />
+            <React.Fragment key={tier.id}>
+              <button
+                type="button"
+                onClick={() => handleSelectTier(tier.id)}
+                className={`flex-1 min-h-[56px] px-4 py-3 rounded-2xl text-right transition-colors duration-150 flex items-center justify-between gap-3 cursor-pointer ${
+                  isSelected
+                    ? 'bg-gradient-to-l from-[#590d22] to-[#7209b7] text-white'
+                    : 'bg-[#faf4f8] dark:bg-[#250918] text-[#38040e] dark:text-[#f3e5f0] hover:bg-[#f3e5f0] dark:hover:bg-[#38040e]'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      isSelected
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white dark:bg-[#1f0714]'
+                    }`}
+                    style={isSelected ? undefined : { color: tier.accentHex }}
+                  >
+                    <TierIcon size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <span
+                      className={`text-[11px] font-bold block leading-tight tabular-nums ${
+                        isSelected ? 'text-white/80' : 'text-[#6e5564] dark:text-[#d8b4cc]'
+                      }`}
+                    >
+                      {tier.level}
+                    </span>
+                    <span className="text-sm font-black block whitespace-nowrap">
+                      {tier.shortTitle}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              </button>
 
-              <h5 className="text-xs font-black leading-snug line-clamp-2">
-                {tier.title}
-              </h5>
-            </button>
+              {idx < TIERS.length - 1 && (
+                <ArrowLeft
+                  size={16}
+                  className="hidden lg:block shrink-0 text-[#d8b4cc] dark:text-[#6e5564]"
+                  aria-hidden="true"
+                />
+              )}
+            </React.Fragment>
           );
         })}
       </div>
 
-      {/* Active Tier Detailed Display */}
-      <div className={`${activeTier.bgLight} ${activeTier.bgDark} p-6 sm:p-8 rounded-3xl border-2 ${activeTier.borderClass} space-y-6 transition-all`}>
-        
-        {/* Tier Header with Boundary Line Indicator */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#ebd4e5] dark:border-[#590d22]">
+      {/* Active Tier Surface */}
+      <div className="bg-[#faf4f8] dark:bg-[#250918] rounded-2xl p-5 sm:p-6 space-y-5">
+        {/* Tier Heading + Single-Line Boundary Label */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#ecd3e5] dark:border-[#590d22]">
           <div className="flex items-center gap-3">
-            <div className={`w-12 h-12 rounded-2xl ${activeTier.badgeBg} text-white flex items-center justify-center shadow-lg`}>
-              <activeTier.icon size={24} />
+            <div
+              className="w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0"
+              style={{ backgroundColor: activeTier.accentHex }}
+            >
+              <ActiveIcon size={20} />
             </div>
             <div>
-              <span className="text-[11px] font-black text-[#f72585] block">{activeTier.level}</span>
-              <h4 className="text-base sm:text-lg font-black text-[#38040e] dark:text-white">
-                {activeTier.title}
+              <h4 className="text-base font-black text-[#38040e] dark:text-white">
+                {activeTier.level} · {activeTier.title}
               </h4>
             </div>
           </div>
 
-          {/* Boundary Line Badge */}
-          <div className="bg-white dark:bg-[#1f0714] px-4 py-2.5 rounded-2xl border border-[#ecd3e5] dark:border-[#590d22] flex items-center gap-2 self-start lg:self-center shadow-xs">
-            <Split size={16} className="text-[#f72585]" />
-            <div className="text-right">
-              <span className="text-[10px] text-stone-500 dark:text-stone-400 font-bold block">خط مرز سرویس:</span>
-              <strong className="text-xs font-black text-[#590d22] dark:text-[#f72585]">
-                {activeTier.boundaryLine.name}
-              </strong>
-            </div>
+          <div className="flex items-center gap-2 text-xs font-bold text-[#590d22] dark:text-[#f72585]">
+            <Split size={15} className="shrink-0" />
+            <span>{activeTier.boundaryName}</span>
           </div>
         </div>
 
-        {/* Boundary Line Description Card */}
-        <div className="bg-white/80 dark:bg-[#1f0714]/80 p-4 rounded-2xl border border-[#ecd3e5] dark:border-[#590d22] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs leading-relaxed">
-          <div className="space-y-0.5">
-            <span className="font-bold text-[#590d22] dark:text-[#f72585] block">
-              تعریف مرز عملیاتی در تفت:
-            </span>
-            <p className="text-[#6e5564] dark:text-[#d8b4cc]">
-              {activeTier.boundaryLine.description}
-            </p>
+        {/* 4 Interactive Responsibility Cards (Click to expand 1-line summary) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {activeTier.responsibilities.map((resp, idx) => {
+            const RespIcon = resp.icon;
+            const isOpen = expandedIdx === idx;
+            return (
+              <button
+                key={resp.title}
+                type="button"
+                onClick={() => setExpandedIdx(isOpen ? -1 : idx)}
+                className={`text-right p-4 rounded-2xl transition-colors duration-150 cursor-pointer border ${
+                  isOpen
+                    ? 'bg-white dark:bg-[#1f0714] border-[#7209b7]/40 dark:border-[#f72585]/50'
+                    : 'bg-white/70 dark:bg-[#1f0714]/60 border-transparent hover:bg-white dark:hover:bg-[#1f0714]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span
+                      className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-white"
+                      style={{ backgroundColor: activeTier.accentHex }}
+                    >
+                      <RespIcon size={16} />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="text-sm font-black text-[#38040e] dark:text-white block">
+                        {resp.title}
+                      </span>
+                      <span className="text-xs font-bold text-[#7209b7] dark:text-[#f72585] tabular-nums block mt-0.5">
+                        {resp.kpi}
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronDown
+                    size={16}
+                    className={`shrink-0 text-[#6e5564] dark:text-[#d8b4cc] transition-transform duration-150 ${
+                      isOpen ? 'rotate-180 text-[#7209b7] dark:text-[#f72585]' : ''
+                    }`}
+                  />
+                </div>
+
+                {isOpen && (
+                  <p className="mt-3 pt-3 border-t border-[#f3e5f0] dark:border-[#590d22] text-xs font-medium text-[#6e5564] dark:text-[#d8b4cc] leading-relaxed">
+                    {resp.summary}
+                  </p>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bottom Interactive Comparison Flow */}
+      <div className="pt-2 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#faf4f8] dark:bg-[#250918] self-start">
+            <button
+              type="button"
+              onClick={() => setFlowMode('traditional')}
+              className={`px-4 py-2 rounded-lg text-xs font-black transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                flowMode === 'traditional'
+                  ? 'bg-rose-600 text-white'
+                  : 'text-[#6e5564] dark:text-[#d8b4cc] hover:text-[#38040e] dark:hover:text-white'
+              }`}
+            >
+              روال سنتی
+            </button>
+            <button
+              type="button"
+              onClick={() => setFlowMode('noskheyar')}
+              className={`px-4 py-2 rounded-lg text-xs font-black transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                flowMode === 'noskheyar'
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-[#6e5564] dark:text-[#d8b4cc] hover:text-[#38040e] dark:hover:text-white'
+              }`}
+            >
+              نسخه‌یار تفت
+            </button>
           </div>
-          <span className="shrink-0 font-bold px-3 py-1 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300">
-            {activeTier.boundaryLine.role}
+
+          <span
+            className={`text-xs font-black tabular-nums ${
+              flowMode === 'noskheyar'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-rose-700 dark:text-rose-400'
+            }`}
+          >
+            {activeFlow.outcome}
           </span>
         </div>
 
-        {/* Responsibilities Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {activeTier.responsibilities.map((resp, idx) => (
-            <div 
-              key={idx}
-              className="bg-white dark:bg-[#1f0714] p-4 sm:p-5 rounded-2xl border border-[#ecd3e5] dark:border-[#590d22] shadow-xs flex flex-col justify-between space-y-3"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[#fdf0f7] dark:bg-[#38040e] text-[#7209b7] dark:text-[#f72585] flex items-center justify-center font-bold text-xs">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+          {activeFlow.steps.map((step, idx) => {
+            const StepIcon = step.icon;
+            const isPositive = flowMode === 'noskheyar';
+            return (
+              <React.Fragment key={step.label}>
+                <div
+                  className={`flex-1 px-3 py-3 rounded-2xl flex items-center gap-2.5 ${
+                    isPositive
+                      ? 'bg-emerald-50 dark:bg-emerald-950/35 text-emerald-950 dark:text-emerald-100'
+                      : 'bg-rose-50 dark:bg-rose-950/35 text-rose-950 dark:text-rose-100'
+                  }`}
+                >
+                  <span
+                    className={`w-7 h-7 rounded-full text-xs font-black tabular-nums flex items-center justify-center shrink-0 text-white ${
+                      isPositive ? 'bg-emerald-600' : 'bg-rose-600'
+                    }`}
+                  >
                     {idx + 1}
                   </span>
-                  <h6 className="text-xs sm:text-sm font-black text-[#38040e] dark:text-white">
-                    {resp.title}
-                  </h6>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <StepIcon
+                      size={14}
+                      className={`shrink-0 ${
+                        isPositive
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-rose-700 dark:text-rose-300'
+                      }`}
+                    />
+                    <span className="text-xs font-bold leading-snug">
+                      {step.label}
+                    </span>
+                  </div>
                 </div>
-                <p className="text-xs text-[#6e5564] dark:text-[#d8b4cc] leading-relaxed">
-                  {resp.desc}
-                </p>
-              </div>
-
-              <div className="pt-2 border-t border-[#f3e5f0] dark:border-[#590d22] flex items-center justify-between text-[11px]">
-                <span className="text-stone-400 font-bold">شاخص کلیدی (KPI):</span>
-                <span className="font-black text-[#f72585]">{resp.kpi}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Taft Strategic Advantage */}
-        <div className="bg-emerald-50 dark:bg-emerald-950/40 border-r-4 border-emerald-600 dark:border-emerald-500 rounded-2xl p-4 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 font-bold text-emerald-900 dark:text-emerald-300">
-            <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
-            <span><strong>دست‌آورد اختصاصی برای شهروندان تفت: </strong> {activeTier.taftAdvantage}</span>
-          </div>
-          <span className="hidden sm:inline-block shrink-0 px-3 py-1 rounded-full bg-emerald-600 text-white font-bold text-[10px]">
-            تأییدشده
-          </span>
-        </div>
-
-      </div>
-
-      {/* Comparison Flow: Traditional Pharmacy vs. NoskheYar Bounded Architecture */}
-      <div className="bg-[#faf3f9] dark:bg-[#250918]/60 p-6 sm:p-8 rounded-3xl border border-[#ecd3e5] dark:border-[#590d22] space-y-4">
-        <h4 className="text-sm sm:text-base font-black text-[#38040e] dark:text-white flex items-center gap-2">
-          <Activity size={18} className="text-[#f72585]" />
-          <span>مقایسه جریان عملیات: روال سنتی پرمعطلی در برابر معماری مرزبندی‌شده نسخه‌یار</span>
-        </h4>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          {/* Traditional flow */}
-          <div className="bg-rose-50 dark:bg-rose-950/30 p-4 rounded-2xl border border-rose-200 dark:border-rose-900/60 space-y-2">
-            <span className="font-black text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
-              <i className="fa-solid fa-circle-xmark text-rose-600"></i>
-              روال سنتی و ناکارآمد فعلی (بدون مرزبندی):
-            </span>
-            <p className="text-rose-900/80 dark:text-rose-200 leading-relaxed font-medium">
-              ۱. خروج از خانه بدون اطلاع از موجودی ⬅ ۲. ورود به صف طولانی عصرها (۴۵ دقیقه انتظار) ⬅ ۳. ارائه فیزیکی نسخه ⬅ ۴. اعلام احتمالی کسری دارو پای باجه ⬅ ۵. پرداخت نقدی سنگین ناگهانی.
-            </p>
-          </div>
-
-          {/* NoskheYar flow */}
-          <div className="bg-emerald-50 dark:bg-emerald-950/30 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 space-y-2">
-            <span className="font-black text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
-              <i className="fa-solid fa-circle-check text-emerald-600"></i>
-              روال هوشمند با معماری نسخه‌یار تفت:
-            </span>
-            <p className="text-emerald-900/80 dark:text-emerald-200 leading-relaxed font-medium">
-              ۱. ثبت نسخه از مطب/منزل ⬅ ۲. استعلام برخط انبار تفت و تریاژ داروساز ⬅ ۳. صدور پیش‌فاکتور شفاف و امکان تقسیط ⬅ ۴. چیدمان در باجه ۲ ⬅ ۵. تحویل بدون صف در ۲ دقیقه با کد رهگیری.
-            </p>
-          </div>
+                {idx < activeFlow.steps.length - 1 && (
+                  <ArrowLeft
+                    size={15}
+                    className={`hidden md:block shrink-0 ${
+                      isPositive ? 'text-emerald-500' : 'text-rose-400'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
         </div>
       </div>
-
     </div>
   );
 };

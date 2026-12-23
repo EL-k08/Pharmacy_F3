@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Activity,
   Send,
   Users,
   Store,
-  Calculator,
   ArrowRight,
   ChevronLeft,
   ChevronDown,
@@ -15,15 +14,16 @@ import {
   LogOut,
   User,
   Check,
+  Repeat,
 } from 'lucide-react';
 import { DemoLogin } from './DemoLogin';
 import { LiveTrackingSection } from './LiveTrackingSection';
 import { PrescriptionSection } from './PrescriptionSection';
 import { LiveOrderQueue } from './LiveOrderQueue';
 import { PharmacyAdminPanel } from './PharmacyAdminPanel';
-import { ServicesSection } from './ServicesSection';
 import { DrugCostEstimator } from './DrugCostEstimator';
 import { PatientDashboard } from './PatientDashboard';
+import { MyExchangesPanel } from './MyExchangesPanel';
 import { AdminDashboard } from './AdminDashboard';
 import { SecureMessagingPanel } from './SecureMessagingPanel';
 import {
@@ -36,6 +36,7 @@ import {
   UserRole,
 } from '../types/pharmacy';
 import { TAFT_PHARMACIES } from '../data/taftData';
+import { ExchangeListing, ExchangeMessage, ExchangeRequest } from '../types/exchange';
 
 export type InteractiveTabId =
   | 'dashboard'
@@ -43,7 +44,7 @@ export type InteractiveTabId =
   | 'prescription'
   | 'tracking'
   | 'queue'
-  | 'services'
+  | 'exchanges'
   | 'pharmacy'
   | 'admin'
   | 'chat';
@@ -70,6 +71,16 @@ interface InteractiveHubProps {
   initialRxMode?: PrescriptionType;
   navigationNonce?: number;
   lang?: 'fa' | 'en';
+  exchangeListings?: ExchangeListing[];
+  exchangeRequests?: ExchangeRequest[];
+  exchangeMessages?: ExchangeMessage[];
+  successfulExchangesCount?: number;
+  onOpenExchangeHub?: (subTab?: 'browse' | 'create' | 'mine' | 'messages') => void;
+  onSendExchangeMessage?: (msg: ExchangeMessage) => void;
+  onEditExchangeMessage?: (msgId: string, content: string, wasFiltered: boolean) => void;
+  onDeleteExchangeMessage?: (msgId: string) => void;
+  onMarkExchangeMessagesRead?: (listingId: string) => void;
+  onConfirmExchangeStatus?: (listingId: string, actor: 'owner' | 'requester') => void;
 }
 
 export const InteractiveHub: React.FC<InteractiveHubProps> = ({
@@ -94,6 +105,16 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
   initialRxMode = 'electronic_code',
   navigationNonce = 0,
   lang = 'fa',
+  exchangeListings = [],
+  exchangeRequests = [],
+  exchangeMessages = [],
+  successfulExchangesCount = 0,
+  onOpenExchangeHub,
+  onSendExchangeMessage,
+  onEditExchangeMessage,
+  onDeleteExchangeMessage,
+  onMarkExchangeMessagesRead,
+  onConfirmExchangeStatus,
 }) => {
   const [prefilledMeds, setPrefilledMeds] = useState<MedicationItem[] | null>(null);
   const [prefilledTotal, setPrefilledTotal] = useState<number | null>(null);
@@ -106,7 +127,7 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
   const getDefaultTabForRole = (role: UserRole): InteractiveTabId => {
     switch (role) {
       case 'patient':
-        return ['dashboard', 'estimator', 'prescription', 'tracking', 'queue', 'services', 'chat'].includes(initialTab)
+        return ['dashboard', 'estimator', 'prescription', 'tracking', 'queue', 'exchanges', 'chat'].includes(initialTab)
           ? initialTab
           : 'dashboard';
       case 'pharmacy':
@@ -138,6 +159,27 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const totalUnreadExchangeMessages = useMemo(() => {
+    const participatedIds = new Set<string>();
+    exchangeListings.forEach((l) => {
+      if (l.ownerCode === patientCode) participatedIds.add(l.id);
+    });
+    exchangeRequests.forEach((r) => {
+      if (r.fromCode === patientCode || r.toCode === patientCode) {
+        participatedIds.add(r.listingId);
+      }
+    });
+    exchangeMessages.forEach((m) => {
+      if (m.senderCode === patientCode) participatedIds.add(m.listingId);
+    });
+    return exchangeMessages.filter(
+      (m) =>
+        participatedIds.has(m.listingId) &&
+        m.senderCode !== patientCode &&
+        !m.readByCodes?.includes(patientCode)
+    ).length;
+  }, [exchangeListings, exchangeRequests, exchangeMessages, patientCode]);
+
   // Require OTP login before entering any panel
   if (!authSession) {
     return (
@@ -163,7 +205,7 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
   // Strictly role-scoped navigation tabs
   const ROLE_TABS: Record<
     UserRole,
-    { id: InteractiveTabId; title: string; icon: React.ElementType }[]
+    { id: InteractiveTabId; title: string; icon: React.ElementType; badge?: number }[]
   > = {
     patient: [
       { id: 'dashboard', title: lang === 'fa' ? 'پروفایل بیمار' : 'Patient Profile', icon: LayoutDashboard },
@@ -171,8 +213,13 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
       { id: 'prescription', title: lang === 'fa' ? 'ثبت نسخه' : 'Prescription', icon: Send },
       { id: 'tracking', title: lang === 'fa' ? 'پایش زنده نوبت' : 'Live Tracking', icon: Activity },
       { id: 'queue', title: lang === 'fa' ? 'تاریخچه سفارشات' : 'Order History', icon: Users },
+      {
+        id: 'exchanges',
+        title: lang === 'fa' ? 'تبادل‌های من' : 'My Exchanges',
+        icon: Repeat,
+        badge: totalUnreadExchangeMessages,
+      },
       { id: 'chat', title: lang === 'fa' ? 'گفت‌وگوی امن' : 'Secure Chat', icon: MessageSquareLock },
-      { id: 'services', title: lang === 'fa' ? 'خدمات اقساط و مکمل' : 'Services', icon: Calculator },
     ],
     pharmacy: [
       { id: 'pharmacy', title: lang === 'fa' ? 'پنل تریاژ داروخانه' : 'Pharmacy Panel', icon: Store },
@@ -363,6 +410,11 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
                 >
                   <Icon size={14} />
                   <span>{tab.title}</span>
+                  {(tab.badge || 0) > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#f72585] text-white text-[10px] font-black leading-none">
+                      {tab.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -403,12 +455,19 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
                     <h4 className="text-xs font-black truncate">{tab.title}</h4>
                   </div>
 
-                  <ChevronLeft
-                    size={15}
-                    className={`shrink-0 transition-transform ${
-                      isSelected ? 'text-white translate-x-[-2px]' : 'text-stone-400 group-hover:translate-x-[-2px]'
-                    }`}
-                  />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {(tab.badge || 0) > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#f72585] text-white text-[10px] font-black leading-none">
+                        {tab.badge}
+                      </span>
+                    )}
+                    <ChevronLeft
+                      size={15}
+                      className={`shrink-0 transition-transform ${
+                        isSelected ? 'text-white translate-x-[-2px]' : 'text-stone-400 group-hover:translate-x-[-2px]'
+                      }`}
+                    />
+                  </div>
                 </button>
               );
             })}
@@ -457,6 +516,21 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
                 setPrefilledTotal(null);
                 setActiveTab('prescription');
               }}
+            />
+          )}
+
+          {authSession.role === 'patient' && safeActiveTab === 'exchanges' && (
+            <MyExchangesPanel
+              currentUserCode={patientCode}
+              exchangeListings={exchangeListings}
+              exchangeRequests={exchangeRequests}
+              exchangeMessages={exchangeMessages}
+              onOpenExchangeHub={onOpenExchangeHub}
+              onSendExchangeMessage={onSendExchangeMessage}
+              onEditExchangeMessage={onEditExchangeMessage}
+              onDeleteExchangeMessage={onDeleteExchangeMessage}
+              onMarkExchangeMessagesRead={onMarkExchangeMessagesRead}
+              onConfirmExchangeStatus={onConfirmExchangeStatus}
             />
           )}
 
@@ -523,8 +597,6 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
             />
           )}
 
-          {authSession.role === 'patient' && safeActiveTab === 'services' && <ServicesSection />}
-
           {/* PHARMACY ONLY VIEW (Strictly locked to own pharmacy) */}
           {authSession.role === 'pharmacy' && safeActiveTab === 'pharmacy' && (
             <PharmacyAdminPanel
@@ -541,6 +613,7 @@ export const InteractiveHub: React.FC<InteractiveHubProps> = ({
           {authSession.role === 'admin' && safeActiveTab === 'admin' && (
             <AdminDashboard
               orders={orders}
+              successfulExchangesCount={successfulExchangesCount}
               onInspectPharmacy={(pharmId) => {
                 if (pharmId) setAdminInspectedPharmacyId(pharmId);
                 setActiveTab('pharmacy');

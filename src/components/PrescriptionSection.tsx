@@ -89,10 +89,26 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
 
   // Success Message state declared above for isDirectPurchase awareness
 
-  // Handle image upload and trigger dynamic OCR
+  // Handle image upload and trigger real Ketab OCR
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setImagePreview(null);
+      setOcrResult(null);
+      setOcrError('فایل انتخاب‌شده یک تصویر معتبر نیست. لطفاً تصویر با فرمت JPG یا PNG انتخاب کنید.');
+      e.target.value = '';
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      setImagePreview(null);
+      setOcrResult(null);
+      setOcrError('حجم تصویر نباید بیشتر از ۱۵ مگابایت باشد.');
+      e.target.value = '';
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = async () => {
@@ -102,11 +118,13 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
       await performOcr(base64, file.type);
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const performOcr = async (base64Data: string, mimeType: string) => {
     setIsScanningOcr(true);
     setOcrResult(null);
+    setOcrError(null);
 
     try {
       const res = await fetch('/api/ocr-prescription', {
@@ -115,60 +133,22 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
         body: JSON.stringify({ imageBase64: base64Data, mimeType }),
       });
 
-      if (!res.ok) {
-        throw new Error('خطا در ارتباط با سرویس پردازش تصویر');
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success || !json?.data) {
+        throw new Error(
+          json?.error || 'کیفیت تصویر برای استخراج متن کافی نیست. لطفاً تصویر واضح‌تری بارگذاری کنید.'
+        );
       }
 
-      const json = await res.json();
-      if (json.success && json.data) {
-        setOcrResult(json.data);
-      } else {
-        throw new Error('قالب پاسخ نامعتبر است.');
-      }
-    } catch (err: any) {
-      console.warn('OCR error, using simulated clinical output:', err);
-      // Fallback fallback sample
       setOcrResult({
-        rawText: `مطب دکتر سید محمد حسینی (متخصص اطفال تفت)\nRx:\n۱. Syr Amoxicillin 250mg #1 (هر ۸ ساعت ۵ میلی‌لیتر)\n۲. Syr Ibuprofen 100mg/5ml #1 (هر ۸ ساعت در صورت تب)\n۳. Drops Saline 0.65% #1 (هر ۶ ساعت دو قطره در بینی)`,
-        doctorName: 'دکتر سید محمد حسینی (متخصص اطفال)',
-        date: 'امروز',
-        diagnosis: 'فارنژیت حاد تنفسی کودک',
-        medications: [
-          {
-            name: 'شربت آموکسی‌سیلین ۲۵۰',
-            dosage: '250mg/5ml',
-            form: 'شربت سوسپانسیون',
-            quantity: '۱ شیشه',
-            instructions: 'هر ۸ ساعت ۵ سی‌سی بعد از وعده غذایی',
-            priceEstimate: 42000,
-            inStock: true,
-            urgency: 'فوری',
-          },
-          {
-            name: 'شربت ایبوپروفن کودکان',
-            dosage: '100mg/5ml',
-            form: 'شربت',
-            quantity: '۱ شیشه',
-            instructions: 'هر ۸ ساعت در صورت تب یا بی‌قراری',
-            priceEstimate: 38000,
-            inStock: true,
-            urgency: 'عادی',
-          },
-          {
-            name: 'قطره بینی سدیم کلراید',
-            dosage: '0.65%',
-            form: 'قطره',
-            quantity: '۱ عدد',
-            instructions: 'هر ۶ ساعت ۲ قطره در هر مجرا قبل خواب',
-            priceEstimate: 25000,
-            inStock: true,
-            urgency: 'عادی',
-          },
-        ],
-        estimatedTotal: 105000,
-        pharmacistAdvice: 'سوسپانسیون را قبل از هر بار مصرف خوب تکان دهید و پس از آماده‌سازی در یخچال نگهداری کنید.',
-        isAuthentic: true,
+        ...json.data,
+        engine: json.engine || 'Vision OCR + پیش‌پردازش تصویر',
       });
+    } catch (err: any) {
+      setOcrResult(null);
+      setOcrError(
+        err?.message || 'خطا در پردازش تصویر نسخه. لطفاً تصویر واضح‌تری را مجدداً امتحان کنید.'
+      );
     } finally {
       setIsScanningOcr(false);
     }
@@ -204,6 +184,16 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
 
     if (!isDirectPurchase && effectiveRxMode === 'electronic_code' && !/^\d{4,10}$/.test(normTrack)) {
       showValidationError('خطای اعتبارسنجی: کد رهگیری نسخه الکترونیک باید ۴ تا ۱۰ رقم عددی باشد (حروف وارد نکنید).');
+      return;
+    }
+
+    if (!isDirectPurchase && effectiveRxMode === 'paper_image' && ocrError) {
+      showValidationError('تصویر نسخه بارگذاری‌شده کیفیت قابل قبول ندارد؛ لطفاً ابتدا تصویر واضح‌تری آپلود کنید.');
+      return;
+    }
+
+    if (!isDirectPurchase && effectiveRxMode === 'paper_image' && !ocrResult) {
+      showValidationError('لطفاً ابتدا تصویر نسخه را بارگذاری کنید تا متن آن به صورت خودکار استخراج شود.');
       return;
     }
 
@@ -266,7 +256,7 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
       paymentMethod,
       status: 'doctor_review',
       currentStepIndex: 1,
-      createdAt: 'هم‌اکنون',
+      createdAt: new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }),
       estimatedWaitMinutes: 2,
       items,
       finalAmount: totalAmount,
@@ -420,7 +410,7 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
             </div>
             )}
 
-            {/* DYNAMIC OCR IMAGE UPLOAD SECTION (Requirement 4) */}
+            {/* DYNAMIC KETAB OCR IMAGE UPLOAD SECTION */}
             {!isDirectPurchase && rxMode === 'paper_image' && (
               <div className="space-y-4">
                 <input
@@ -433,114 +423,181 @@ export const PrescriptionSection: React.FC<PrescriptionSectionProps> = ({
 
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-3 border-dashed border-[#9d4edd] hover:border-[#f72585] rounded-3xl p-8 text-center bg-[#f7eef7]/70 hover:bg-[#fff0f5] cursor-pointer transition-all duration-300 relative group overflow-hidden"
+                  className="border-3 border-dashed border-[#9d4edd] hover:border-[#f72585] rounded-3xl p-8 text-center bg-[#f7eef7]/70 dark:bg-[#2b091f]/70 hover:bg-[#fff0f5] dark:hover:bg-[#38040e]/70 cursor-pointer transition-all duration-300 relative group overflow-hidden"
                 >
                   {isScanningOcr && (
-                    <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center z-10">
+                    <div className="absolute inset-0 bg-white/85 dark:bg-[#1f0714]/90 backdrop-blur-xs flex flex-col items-center justify-center z-10">
                       <div className="w-12 h-12 rounded-full border-4 border-[#7209b7] border-t-transparent animate-spin mb-3" />
-                      <p className="text-sm font-black text-[#590d22] animate-pulse">
-                        در حال بازخوانی هوشمند دست‌خط و تبدیل نسخه به جدول...
+                      <p className="text-sm font-black text-[#590d22] dark:text-[#f7eef7] animate-pulse">
+                        در حال پیش‌پردازش تصویر (Grayscale، افزایش کنتراست، حذف نویز، بزرگ‌نمایی) و خوانش متون چاپی و دست‌نویس...
                       </p>
                     </div>
                   )}
 
-                  <div className="w-16 h-16 rounded-2xl bg-white shadow-md text-[#7209b7] group-hover:text-[#f72585] flex items-center justify-center mx-auto mb-3 transition-colors">
+                  <div className="w-16 h-16 rounded-2xl bg-white dark:bg-[#1f0714] shadow-md text-[#7209b7] group-hover:text-[#f72585] flex items-center justify-center mx-auto mb-3 transition-colors">
                     <Camera size={30} />
                   </div>
-                  <h4 className="text-base font-black text-[#590d22] mb-1">
+                  <h4 className="text-base font-black text-[#590d22] dark:text-white mb-1">
                     برای آپلود عکس نسخه کلیک کنید یا عکس را اینجا رها کنید
                   </h4>
-                  <p className="text-xs text-[#6e5564]">
-                    پشتیبانی از انواع فرمت‌های JPG و PNG | تبدیل فوری به متن و جدول تفکیک‌شده اقلام
+                  <p className="text-xs text-[#6e5564] dark:text-[#d8b4cc]">
+                    پشتیبانی از متون چاپی و دست‌نویس در تمام رنگ‌ها (مشکی، سبز، آبی، قرمز) همراه با پیش‌پردازش هوشمند تصویر
                   </p>
                 </div>
 
-                {/* Uploaded Image Preview & OCR Dynamic Output */}
-                {imagePreview && (
-                  <div className="bg-white p-5 rounded-3xl border-2 border-[#ecd3e5] space-y-5 animate-fade-in text-right">
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#f3e5f0]">
-                      <div className="flex items-center gap-2">
-                        <TableIcon size={18} className="text-[#7209b7]" />
-                        <h5 className="text-sm font-black text-[#38040e]">نتیجه پردازش هوشمند تصویر نسخه (OCR پزشکی)</h5>
+                {/* OCR Error Banner (Low quality / blurry / unreadable / invalid image) */}
+                {ocrError && !isScanningOcr && (
+                  <div
+                    role="alert"
+                    className="bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-500 rounded-3xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-fade-in text-right"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+                        <AlertCircle size={20} />
                       </div>
-                      <span className="text-xs font-bold px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full">
+                      <div className="space-y-1">
+                        <h5 className="text-sm font-black text-rose-900 dark:text-rose-100">
+                          خطا در خوانش تصویر نسخه
+                        </h5>
+                        <p className="text-xs font-bold text-rose-800 dark:text-rose-200 leading-relaxed">
+                          {ocrError}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shrink-0 flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Upload size={14} />
+                      <span>انتخاب تصویر واضح‌تر</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Uploaded Image Preview & Real Enhanced Vision OCR Output */}
+                {imagePreview && ocrResult && !ocrError && !isScanningOcr && (
+                  <div className="bg-white dark:bg-[#2b091f] p-5 rounded-3xl border-2 border-[#ecd3e5] dark:border-[#590d22] space-y-5 animate-fade-in text-right">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#f3e5f0] dark:border-[#590d22]">
+                      <div className="flex items-center gap-2">
+                        <TableIcon size={18} className="text-[#7209b7] dark:text-[#f72585]" />
+                        <h5 className="text-sm font-black text-[#38040e] dark:text-white">
+                          نتیجه استخراج هوشمند تصویر نسخه
+                        </h5>
+                      </div>
+                      <span className="text-xs font-bold px-3 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded-lg">
                         تشخیص موفقیت‌آمیز ✓
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
                       {/* Image Thumbnail */}
-                      <div className="md:col-span-4 rounded-2xl overflow-hidden border border-[#dfc2d7] shadow-xs relative">
-                        <img src={imagePreview} alt="پیش‌نمایش نسخه" className="w-full h-44 object-cover" />
-                        <div className="p-2 bg-[#fdf0f7] text-[11px] text-center font-bold text-[#590d22]">
+                      <div className="md:col-span-4 rounded-2xl overflow-hidden border border-[#dfc2d7] dark:border-[#590d22] shadow-xs relative">
+                        <img src={imagePreview} alt="پیش‌نمایش نسخه" className="w-full h-48 object-cover" />
+                        <div className="p-2 bg-[#fdf0f7] dark:bg-[#1f0714] text-[11px] text-center font-bold text-[#590d22] dark:text-[#f7eef7]">
                           تصویر بارگذاری شده بیمار
+                          {ocrResult.preprocessing && (
+                            <span className="block text-[10px] font-medium text-[#7209b7] dark:text-[#e0b1cb] mt-0.5">
+                              بهینه‌سازی تصویر: {ocrResult.preprocessing.processedWidth}×{ocrResult.preprocessing.processedHeight} پیکسل
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      {/* Transcribed Raw Text */}
+                      {/* Extracted Line-by-Line Text with Type, Location & Ink Color */}
                       <div className="md:col-span-8 space-y-2">
-                        <label className="text-xs font-bold text-[#6e5564] block">
-                          متن استخراج‌شده از نسخه (Raw OCR):
+                        <label className="text-xs font-bold text-[#6e5564] dark:text-[#d8b4cc] block">
+                          متن استخراج‌شده خط‌به‌خط (چاپی و دست‌نویس در تمام رنگ‌ها):
                         </label>
-                        <div className="bg-[#fcf9f5] p-3.5 rounded-2xl border border-[#ecd3e5] font-mono text-xs text-[#2b091f] leading-relaxed whitespace-pre-line max-h-36 overflow-y-auto">
-                          {ocrResult?.rawText || 'در حال بازخوانی متن...'}
+                        <div className="bg-[#fcf9f5] dark:bg-[#1f0714] p-3.5 rounded-2xl border border-[#ecd3e5] dark:border-[#590d22] text-xs text-[#2b091f] dark:text-[#f7eef7] leading-relaxed whitespace-pre-line max-h-56 overflow-y-auto space-y-1.5">
+                          {ocrResult.lines && ocrResult.lines.length > 0 ? (
+                            ocrResult.lines.map((line) => (
+                              <div
+                                key={line.lineNumber}
+                                className="flex flex-wrap items-center justify-between gap-2 py-1.5 border-b border-[#f3e5f0]/70 dark:border-[#590d22]/70 last:border-none"
+                              >
+                                <span className="font-bold leading-relaxed">{line.text}</span>
+                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                  {line.textType && (
+                                    <span
+                                      className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
+                                        line.textType === 'دست‌نویس'
+                                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                          : line.textType === 'ترکیبی'
+                                          ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
+                                          : 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300'
+                                      }`}
+                                    >
+                                      {line.textType}
+                                    </span>
+                                  )}
+                                  {line.location && (
+                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#f7eef7] dark:bg-[#2b091f] text-[#590d22] dark:text-[#e0b1cb]">
+                                      {line.location}
+                                    </span>
+                                  )}
+                                  {line.inkColor && (
+                                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-white dark:bg-[#2b091f] border border-[#ecd3e5] dark:border-[#590d22] text-[#6e5564] dark:text-[#d8b4cc]">
+                                      جوهر {line.inkColor}
+                                    </span>
+                                  )}
+                                  <span className="text-[10px] font-mono text-[#7209b7] dark:text-[#f72585]">
+                                    خط {line.lineNumber}
+                                  </span>
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <span>{ocrResult.rawText}</span>
+                          )}
                         </div>
-                        {ocrResult?.doctorName && (
-                          <div className="text-xs text-[#7209b7] font-bold">
-                            پزشک صادرکننده: {ocrResult.doctorName}
-                          </div>
-                        )}
+                        <div className="flex flex-wrap gap-3 text-xs font-bold text-[#7209b7] dark:text-[#f72585]">
+                          {ocrResult.doctorName && <span>پزشک / مرکز: {ocrResult.doctorName}</span>}
+                          {ocrResult.date && <span>تاریخ نسخه: {ocrResult.date}</span>}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Structured Table of Medications */}
-                    {ocrResult?.medications && ocrResult.medications.length > 0 && (
-                      <div className="space-y-2 pt-2">
-                        <label className="text-xs font-black text-[#590d22] block">
-                          جدول تفکیک اقلام دارویی، دوز و دستور مصرف:
-                        </label>
-                        <div className="overflow-x-auto rounded-2xl border border-[#ecd3e5]">
+                    {/* Structured Table of Medications: نام دارو | دوز | تعداد | نوع متن | محل در نسخه */}
+                    <div className="space-y-2 pt-2">
+                      <label className="text-xs font-black text-[#590d22] dark:text-white block">
+                        جدول ساختاریافته اقلام استخراج‌شده از نسخه:
+                      </label>
+                      {ocrResult.medications && ocrResult.medications.length > 0 ? (
+                        <div className="overflow-x-auto rounded-2xl border border-[#ecd3e5] dark:border-[#590d22]">
                           <table className="w-full text-right text-xs">
-                            <thead className="bg-[#f7eef7] text-[#38040e] font-black border-b border-[#dfc2d7]">
+                            <thead className="bg-[#f7eef7] dark:bg-[#1f0714] text-[#38040e] dark:text-white font-black border-b border-[#dfc2d7] dark:border-[#590d22]">
                               <tr>
-                                <th className="p-3">ردیف</th>
-                                <th className="p-3">نام دارو</th>
-                                <th className="p-3">دوز و شکل</th>
-                                <th className="p-3">تعداد</th>
-                                <th className="p-3">دستور مصرف</th>
-                                <th className="p-3">قیمت تخمینی</th>
-                                <th className="p-3">موجودی</th>
+                                <th className="p-3.5">نام دارو</th>
+                                <th className="p-3.5">دوز</th>
+                                <th className="p-3.5">تعداد</th>
+                                <th className="p-3.5">نوع متن</th>
+                                <th className="p-3.5">محل در نسخه</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#f3e5f0] bg-white">
+                            <tbody className="divide-y divide-[#f3e5f0] dark:divide-[#590d22] bg-white dark:bg-[#2b091f]">
                               {ocrResult.medications.map((med, idx) => (
-                                <tr key={idx} className="hover:bg-[#fcf9f5]">
-                                  <td className="p-3 font-bold text-[#6e5564]">{idx + 1}</td>
-                                  <td className="p-3 font-black text-[#590d22]">{med.name}</td>
-                                  <td className="p-3 text-[#2b091f]">{med.dosage} ({med.form})</td>
-                                  <td className="p-3 font-bold text-[#7209b7]">{med.quantity}</td>
-                                  <td className="p-3 text-[#6e5564]">{med.instructions}</td>
-                                  <td className="p-3 font-bold text-[#f72585]">{med.priceEstimate.toLocaleString('fa-IR')} ت</td>
-                                  <td className="p-3">
-                                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                                      موجود در تفت
-                                    </span>
+                                <tr key={idx} className="hover:bg-[#fcf9f5] dark:hover:bg-[#38040e]/40">
+                                  <td className="p-3.5 font-black text-[#590d22] dark:text-white">{med.name}</td>
+                                  <td className="p-3.5 font-bold text-[#2b091f] dark:text-[#f7eef7]">{med.dosage || '—'}</td>
+                                  <td className="p-3.5 font-bold text-[#7209b7] dark:text-[#f72585]">{med.quantity || '—'}</td>
+                                  <td className="p-3.5 font-bold text-[#2b091f] dark:text-[#f7eef7]">
+                                    {med.textType || 'چاپی'}
+                                  </td>
+                                  <td className="p-3.5 font-medium text-[#6e5564] dark:text-[#d8b4cc]">
+                                    {med.location || 'بدنه نسخه'}
                                   </td>
                                 </tr>
                               ))}
                             </tbody>
                           </table>
                         </div>
-                      </div>
-                    )}
-
-                    {ocrResult?.pharmacistAdvice && (
-                      <div className="p-3.5 bg-amber-50/80 rounded-2xl border border-amber-200 text-xs text-amber-900 leading-relaxed">
-                        <strong className="font-black text-amber-950 block mb-1">توصیه داروساز:</strong>
-                        {ocrResult.pharmacistAdvice}
-                      </div>
-                    )}
-
+                      ) : (
+                        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-900 dark:text-amber-200">
+                          مورد دارویی مشخصی در خطوط استخراج‌شده تفکیک نشد.
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
